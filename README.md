@@ -65,7 +65,7 @@ iPhone, then Share > Add to Home Screen.
 - Steady switch: averages the reading over 0.5 to 3 seconds (trimmed mean) so quick wobbles are easy to follow.
 - Auto string, one-string (click a string), and Chromatic modes. Space = start/stop, Esc = clear.
 - Presets: bass 4/5/6, guitar 6/7/8, 12-string, pedal steel E9 (10 and 12) and C6 (10 and 12).
-  Default is Bryce's E9: A, B, C pedals; LKL, LKR, RKL, RKR.
+  Bryce's E9: A, B, C pedals; LKL, LKR, RKL, RKR. The app opens on 6-string guitar, standard tuning.
 - Edit tuning: add/remove strings, notes, octaves, sweeteners in cents, just-intonation helper.
 - Pedals & knee levers: add pedals and knee levers (LKL/LKR/LKV/RKL/RKR/RKV), set semitone moves
   and a sweetener for each changed note. Hold a change to tune its stop.

@@ -55,7 +55,7 @@
   // ---------- Settings and state ----------
   const SET = Object.assign({
     a4: 440, style: 'strings', mode: 'auto', window: 1, sens: -60, steady: false, avg: 1,
-    deviceId: '', channel: 'auto', acc: 'sharp', instId: 'steel-e9-10',
+    deviceId: '', channel: 'auto', acc: 'sharp', instId: 'gtr6-std',
     tUnit: 'lb', tTargets: {}, tFamily: 'nickel', tEqual: true, theme: 'sunset', strobe: 'bar',
   }, LS.get('cs.settings', {}));
   // Beta 0.5: Bryce likes about 20 lb on every string, so that's the starting target for guitar and steel.
@@ -63,6 +63,12 @@
   const saveSet = () => LS.set('cs.settings', SET);
   // 0.6.2: Sunset beach is the default background, once, for everyone (a choice made after this sticks).
   if (SET.themeV !== 2) { SET.theme = 'sunset'; SET.themeV = 2; saveSet(); }
+  // 0.7.4: the app opens on 6-string guitar, standard tuning. Once, anyone still on the old E9 default moves to it
+  // (a saved custom tuning stays open); a pick made after this sticks.
+  if (SET.instV !== 2) {
+    if (SET.instId === 'steel-e9-10') { SET.instId = 'gtr6-std'; const c = LS.get('cs.current', null); if (c && c.baseId === 'steel-e9-10') LS.set('cs.current', null); }
+    SET.instV = 2; saveSet();
+  }
   if (!['sunset', 'deepsea', 'night', 'moonlit'].includes(SET.theme)) { SET.theme = 'sunset'; saveSet(); } // Beach day was retired in 0.6.4
   // 0.5.4: it always opens on The Tuna (key 'strings', once called Create); picking another display lasts until the app is closed.
   SET.style = 'strings';
@@ -915,7 +921,7 @@ registerProcessor('cs-pitch', CSPitch);`;
     }
     armed = null; clearTimeout(armTimer);
     custom = custom.filter(c => c.id !== id); persistCustom();
-    if (SET.instId === id) { LS.set('cs.current', null); loadInst('steel-e9-10'); }
+    if (SET.instId === id) { LS.set('cs.current', null); loadInst('gtr6-std'); }
     else renderAll();
     flash('Deleted \u201c' + t.name + '\u201d');
   });
