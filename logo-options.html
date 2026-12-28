@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>It's Not a Tuna: title ideas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Bowlby+One+SC&family=Shrikhand&family=Oswald:wght@500;700&family=Fredoka:wght@600;700&display=swap">
+<style>
+  :root { --bg: #0f1116; --line: #2a2f3a; --ink: #efe6d2; --dim: #8d887d; --gold: #d8b46a; --green: #58d68d; }
+  body { margin: 0; background: #08090c; color: var(--ink); font: 15px/1.4 Inter, system-ui, sans-serif; padding: 24px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 36px 0 8px; font-weight: 600; }
+  h2 b { color: var(--gold); }
+  p.note { color: var(--dim); margin: 0 0 10px; max-width: 70ch; }
+  .pair { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .bar { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .bar.desk { width: 900px; }
+  .bar.phone { width: 360px; padding: 10px 12px; grid-template-columns: 1fr; justify-items: center; gap: 8px; }
+  .bar .side { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 13px; }
+  .bar .side.r { justify-content: flex-end; }
+  .fake { border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+  .fake.go { background: var(--gold); color: #1a160c; border-color: var(--gold); font-weight: 600; padding: 8px 14px; }
+  .phone .side { display: none; }
+  .phone .row { display: flex; justify-content: space-between; width: 100%; align-items: center; }
+  canvas.fish { display: block; }
+
+  /* 1. Ring */
+  .ring { display: flex; align-items: center; gap: 12px; }
+  .ring .words { display: flex; flex-direction: column; line-height: 1; }
+  .ring .small { font: 600 11px Inter; letter-spacing: .32em; color: var(--dim); margin-left: 2px; }
+  .ring .big { font-family: "Bowlby One SC", Impact, sans-serif; font-size: 34px; color: var(--gold); letter-spacing: .02em; margin-top: 3px; }
+  .phone .ring .big { font-size: 28px; }
+
+  /* 2. Tin can label */
+  .tin { position: relative; border: 2px solid var(--gold); border-radius: 999px; padding: 5px 30px 7px; text-align: center; box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px rgba(216,180,106,.5); background: radial-gradient(ellipse at 50% 0%, #1b1f2a, #12141a); }
+  .tin .its { font-family: Shrikhand, cursive; color: var(--ink); font-size: 16px; line-height: 1; display: block; transform: rotate(-4deg); margin-bottom: -2px; }
+  .tin .tuna { font-family: Oswald, sans-serif; font-weight: 700; font-size: 32px; letter-spacing: .14em; color: var(--gold); line-height: 1; display: flex; align-items: center; gap: 8px; justify-content: center; }
+  .tin .tag { font: 600 8.5px Inter; letter-spacing: .3em; color: var(--dim); text-transform: uppercase; display: block; margin-top: 2px; }
+  .phone .tin .tuna { font-size: 26px; }
+
+  /* 3. Tuner scale */
+  .scale { text-align: center; }
+  .scale .word { font-family: Fredoka, sans-serif; font-weight: 700; font-size: 30px; color: var(--ink); line-height: 1; letter-spacing: -.01em; }
+  .scale .word em { font-style: normal; color: var(--gold); }
+  .phone .scale .word { font-size: 25px; }
+</style>
+</head>
+<body>
+  <h1 style="font-size:20px;margin:0">Title ideas for It&rsquo;s Not a Tuna</h1>
+  <p class="note">Each one is centred, with the Preview and Start listening controls either side, the way they&rsquo;d sit in the app. The phone version is on the right. The tuna is the same one as in the app icon and on the Fishy Fish display.</p>
+
+  <h2><b>1</b> &middot; Ring</h2>
+  <p class="note">The app icon, a tuna swimming through a green tuning ring, beside a chunky wordmark. It matches the home-screen icon, so the app looks like one thing.</p>
+  <div class="pair">
+    <div class="bar desk"><div class="side"><span class="fake">iPhone</span><span class="fake">iPad</span></div>
+      <div class="ring"><canvas class="fish" data-kind="ring" width="64" height="48"></canvas><div class="words"><span class="small">IT&rsquo;S NOT A</span><span class="big">TUNA</span></div></div>
+      <div class="side r"><span class="fake go">Start listening</span></div></div>
+    <div class="bar phone"><div class="ring"><canvas class="fish" data-kind="ring" width="54" height="40"></canvas><div class="words"><span class="small">IT&rsquo;S NOT A</span><span class="big">TUNA</span></div></div>
+      <div class="row"><span style="color:var(--dim);font-size:12px">beta 0.5.8</span><span class="fake go">Start listening</span></div></div>
+  </div>
+
+  <h2><b>2</b> &middot; Tin can</h2>
+  <p class="note">An old tuna-tin label: a gold oval, &ldquo;It&rsquo;s Not a&rdquo; in a retro script, TUNA in tall caps with the fish beside it. It leans into the joke the most.</p>
+  <div class="pair">
+    <div class="bar desk"><div class="side"><span class="fake">iPhone</span><span class="fake">iPad</span></div>
+      <div class="tin"><span class="its">It&rsquo;s Not a</span><span class="tuna">TUNA<canvas class="fish" data-kind="plain" width="46" height="26"></canvas></span><span class="tag">a very precise tuner</span></div>
+      <div class="side r"><span class="fake go">Start listening</span></div></div>
+    <div class="bar phone"><div class="tin"><span class="its">It&rsquo;s Not a</span><span class="tuna">TUNA<canvas class="fish" data-kind="plain" width="40" height="22"></canvas></span><span class="tag">a very precise tuner</span></div>
+      <div class="row"><span style="color:var(--dim);font-size:12px">beta 0.5.8</span><span class="fake go">Start listening</span></div></div>
+  </div>
+
+  <h2><b>3</b> &middot; Tuner scale</h2>
+  <p class="note">A rounded wordmark sitting on a tuner&rsquo;s cents scale, with the tuna as the needle, centred and in tune. It says &ldquo;tuner&rdquo; without explaining the pun.</p>
+  <div class="pair">
+    <div class="bar desk"><div class="side"><span class="fake">iPhone</span><span class="fake">iPad</span></div>
+      <div class="scale"><div class="word">it&rsquo;s not a <em>tuna</em></div><canvas class="fish" data-kind="scale" width="240" height="30"></canvas></div>
+      <div class="side r"><span class="fake go">Start listening</span></div></div>
+    <div class="bar phone"><div class="scale"><div class="word">it&rsquo;s not a <em>tuna</em></div><canvas class="fish" data-kind="scale" width="200" height="26"></canvas></div>
+      <div class="row"><span style="color:var(--dim);font-size:12px">beta 0.5.8</span><span class="fake go">Start listening</span></div></div>
+  </div>
+
+  <p class="note" style="margin-top:30px">Tell Claude the number you like, or mix them (for example &ldquo;1 but with the font from 2&rdquo;).</p>
+
+<script src="js/displays.js"></script>
+<script>
+  // Draw the tuna (the same drawing the app uses) into each little canvas, sharp on retina screens.
+  document.querySelectorAll('canvas.fish').forEach(cv => {
+    const w = cv.width, h = cv.height, dpr = window.devicePixelRatio || 1;
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = w * dpr; cv.height = h * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const kind = cv.dataset.kind;
+    if (kind === 'ring') {
+      // back half of the ring, then the fish, then the front half, so it swims through
+      const cx = w / 2, cy = h / 2, rx = h * 0.2, ry = h * 0.44;
+      g.lineWidth = Math.max(2.5, h * 0.07); g.strokeStyle = '#58d68d';
+      g.shadowColor = 'rgba(88,214,141,.6)'; g.shadowBlur = 6;
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, Math.PI / 2, Math.PI * 1.5); g.stroke();
+      g.shadowBlur = 0;
+      Displays.drawTuna(g, cx, cy, w * 0.86, 1, 0, true);
+      g.shadowBlur = 6;
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2); g.stroke();
+    } else if (kind === 'plain') {
+      Displays.drawTuna(g, w / 2, h / 2, w * 0.95, 1, 0, true);
+    } else if (kind === 'scale') {
+      const y = h * 0.62, x0 = 8, x1 = w - 8, mid = w / 2;
+      g.strokeStyle = '#3a3f4b'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+      for (let k = -10; k <= 10; k++) {
+        const x = mid + k / 10 * (mid - x0), big = k % 5 === 0;
+        g.beginPath(); g.moveTo(x, y - (big ? 6 : 3)); g.lineTo(x, y + (big ? 6 : 3)); g.stroke();
+      }
+      g.strokeStyle = '#58d68d'; g.lineWidth = 2; g.beginPath(); g.moveTo(mid, y - 9); g.lineTo(mid, y + 9); g.stroke();
+      Displays.drawTuna(g, mid, y - h * 0.05, h * 1.5, 1, 0, true);
+    }
+  });
+</script>
+</body>
+</html>

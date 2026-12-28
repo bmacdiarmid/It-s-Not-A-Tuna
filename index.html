@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sunset">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24163f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Not a Tuna">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<title>It&rsquo;s Not a Tuna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Shrikhand&family=Oswald:wght@700&display=swap">
+<link rel="stylesheet" href="css/app.css?v=0.6.6">
+<script>
+  // Background, set before the page draws: ?theme= (previews) wins, then the saved setting, then Sunset beach.
+  // themeV 2 (0.6.2): Sunset beach became the default, so a choice saved before then doesn't count.
+  (function () {
+    let t = new URLSearchParams(location.search).get('theme');
+    if (!t) { try { const s = JSON.parse(localStorage.getItem('cs.settings')) || {}; t = s.themeV === 2 ? s.theme : 'sunset'; } catch (e) { t = 'sunset'; } }
+    if (t === 'night') delete document.documentElement.dataset.theme;
+    else if (['deepsea', 'sunset', 'moonlit'].includes(t)) document.documentElement.dataset.theme = t;
+    const bar = { night: '#0f1116', deepsea: '#0d3150', sunset: '#24163f', moonlit: '#070d22' }[t];
+    if (bar) document.querySelector('meta[name=theme-color]').setAttribute('content', bar);
+  })();
+</script>
+</head>
+<body>
+<div id="sea" aria-hidden="true">
+  <svg width="0" height="0" style="position:absolute"><defs><g id="fishShape"><path d="M0 0 C8 -9 26 -10 36 0 C26 10 8 9 0 0Z"/><path d="M2 0 L-9 -7 L-6 0 L-9 7Z"/><circle cx="29" cy="-1.5" r="1.4" fill="#06121f" fill-opacity=".8"/></g></defs></svg>
+  <div class="swim" style="top:38px;animation-duration:46s;animation-delay:-12s;--rest:24vw"><div class="bob school"><span style="margin-left:0px;margin-top:0px"><svg width='34' height='16' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.55'/></svg></span><span style="margin-left:-10px;margin-top:16px"><svg width='28' height='13' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.55'/></svg></span><span style="margin-left:-6px;margin-top:-4px"><svg width='30' height='14' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.55'/></svg></span><span style="margin-left:-12px;margin-top:22px"><svg width='24' height='11' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.55'/></svg></span><span style="margin-left:-4px;margin-top:8px"><svg width='27' height='12' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.55'/></svg></span></div></div>
+  <div class="swim l" style="top:96px;animation-duration:64s;animation-delay:-30s;--rest:70vw"><div class="bob"><svg width='46' height='21' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#e7b86a' fill-opacity='0.5'/></svg></div></div>
+  <div class="swim" style="top:calc(100vh - 22vh);animation-duration:58s;animation-delay:-5s;--rest:40vw"><div class="bob"><svg width='30' height='14' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#9fd3e8' fill-opacity='0.45'/></svg><svg width='24' height='11' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#9fd3e8' fill-opacity='0.45'/></svg></div></div>
+  <div class="swim l" style="top:calc(100vh - 12vh);animation-duration:38s;animation-delay:-20s;--rest:62vw"><div class="bob"><svg width='22' height='10' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#e48a6a' fill-opacity='0.5'/></svg></div></div>
+  <div class="swim" style="top:60vh;animation-duration:80s;animation-delay:-50s;--rest:10vw"><div class="bob"><svg width='26' height='12' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.4'/></svg><svg width='20' height='9' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.4'/></svg><svg width='23' height='11' viewBox='-10 -11 48 22'><use href='#fishShape' fill='#7fc4e0' fill-opacity='0.4'/></svg></div></div>
+</div>
+<header class="top">
+  <h1 class="brand tin" aria-label="It&rsquo;s Not a Tuna">
+    <span class="its" aria-hidden="true">It&rsquo;s Not a</span>
+    <span class="tuna" aria-hidden="true">TUNA<canvas id="logoFish" width="58" height="34"></canvas></span>
+    <span class="tag" aria-hidden="true">a very precise tuner</span>
+  </h1>
+  <div class="left">
+    <span class="beta">beta 0.6.6</span>
+    <div class="preview" id="previewCtl" role="group" aria-label="Preview on a device">
+      <span>Preview</span><button data-dev="iphone">iPhone</button><button data-dev="ipad">iPad</button>
+    </div>
+  </div>
+  <div class="listen">
+    <div class="meter" title="Input level"><div id="lvl"></div><div id="gate"></div></div>
+    <button id="startBtn" class="primary">Start listening</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="canvasWrap"><canvas id="display"></canvas>
+      <div id="scaleBox" class="scaleBox" hidden>
+        <span class="field">Scale <input id="cScale" type="number" step="0.25" min="10" max="40"> in</span>
+        <label class="field"><input type="checkbox" id="cMulti"> Multiscale</label>
+        <span class="field" id="cScale2Wrap" hidden>bass <input id="cScale2" type="number" step="0.25" min="10" max="40"> in</span>
+      </div>
+      <div id="hint" class="hint">Press <b>Start listening</b> and allow the microphone.</div>
+    </div>
+    <div class="styleBar" id="styleBar" role="tablist" aria-label="Display style"></div>
+    <div class="readout">
+      <span id="freq">&mdash; Hz</span><span id="heard"></span>
+      <span class="steady">
+        <label class="switch" title="Average the reading so it moves slowly enough to follow"><input type="checkbox" id="steadyIn"><span class="track"></span> Steady</label>
+        <select id="avgSel" aria-label="Averaging time">
+          <option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option>
+        </select>
+      </span>
+    </div>
+    <div id="gaugeTip" class="gtip" hidden></div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <select id="instSel" aria-label="Instrument and tuning"></select>
+      <span id="dirty" class="dirty" hidden>edited</span>
+    </div>
+    <div class="row seg" id="modeSeg" role="radiogroup" aria-label="Mode">
+      <button data-mode="auto">Auto string</button>
+      <button data-mode="chromatic">Chromatic</button>
+    </div>
+    <div id="changes" class="changes"></div>
+    <div id="strings" class="strings"></div>
+    <p class="tip" id="stringTip">Auto picks the nearest string. Click a string to lock onto it.</p>
+
+    <details id="editBox">
+      <summary>Edit tuning</summary>
+      <table class="grid" id="tuneTable"></table>
+      <div class="row wrap">
+        <button id="addHeard" class="primary" title="Play a note, then press this to add it as a new string">+ Add note</button>
+        <button id="addString">Add a string</button>
+        <span class="info" tabindex="0" role="button" aria-label="Build a tuning by ear: play a note, then press + Add note to add it as the next string, starting with string 1. The ♪ button on a row sets that string to the note you're playing." data-tip="Build a tuning by ear: play a note, then press + Add note to add it as the next string, starting with string 1. The ♪ button on a row sets that string to the note you're playing.">i</span>
+        <span id="editMsg" class="msg"></span>
+      </div>
+      <div class="row wrap">
+        <span class="field">Start a new tuning for <select id="newType"><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="steel">Pedal steel</option></select></span>
+        <button id="newTuning">Start from scratch</button>
+      </div>
+      <div class="sub">
+        <h4>Sweeten to just intonation<span class="info" tabindex="0" role="button" aria-label="Moves each open string toward pure intervals from the root. 100% is fully just; many steel players use about half." data-tip="Moves each open string toward pure intervals from the root. 100% is fully just; many steel players use about half.">i</span></h4>
+        <div class="row wrap">
+          <span class="field">Root <select id="jiRoot"></select></span>
+          <span class="field">Amount <input id="jiAmt" type="range" min="0" max="100" value="50"> <b id="jiAmtV">50%</b></span>
+          <button id="jiApply">Apply to open strings</button>
+          <button id="jiReset">Reset to 0</button>
+        </div>
+      </div>
+      <div class="sub">
+        <h4>Save</h4>
+        <div class="row wrap">
+          <input id="saveName" placeholder="Name your tuning">
+          <button id="saveBtn" class="primary">Save as new</button>
+          <button id="revertBtn">Undo edits</button>
+        </div>
+        <div class="row wrap" id="overRow">
+          <span class="field">or replace</span>
+          <select id="overSel" aria-label="Saved tuning to replace"></select>
+          <button id="overwriteBtn">Overwrite</button>
+        </div>
+        <h4 class="mt">My saved tunings<span class="info" tabindex="0" role="button" aria-label="To open a saved tuning, pick it from the menu at the top, under My tunings." data-tip="To open a saved tuning, pick it from the menu at the top, under My tunings.">i</span></h4>
+        <div id="myList" class="mylist"></div>
+        <div class="row wrap">
+          <button id="exportBtn">Export my tunings</button>
+          <label class="btnlike">Import<input id="importIn" type="file" accept=".json,application/json" hidden></label>
+          <span id="saveMsg" class="msg"></span>
+        </div>
+      </div>
+    </details>
+
+    <details id="copeBox">
+      <summary>Pedals &amp; knee levers<span class="info" tabindex="0" role="button" aria-label="Each cell is how far that change moves the string, in semitones; the small box is the changed note's sweetener in cents. + indent adds a half-stop with its own ½ button." data-tip="Each cell is how far that change moves the string, in semitones; the small box is the changed note's sweetener in cents. + indent adds a half-stop with its own ½ button.">i</span></summary>
+      <div class="scrollx"><table class="grid cope" id="copeTable"></table></div>
+      <div class="row wrap">
+        <button id="addPedal">Add a pedal</button>
+        <select id="kneeKind"></select>
+        <button id="addKnee">Add a knee lever</button>
+      </div>
+    </details>
+
+    <details id="tensBox">
+      <summary>String tensions<span class="info" tabindex="0" role="button" aria-label="Plain steel tensions are exact; wound ones are estimates within a few percent. For exact numbers, type the maker's unit weight. Gauges are in thousandths (13 = .013). Press Save to keep changes with the tuning." data-tip="Plain steel tensions are exact; wound ones are estimates within a few percent. For exact numbers, type the maker's unit weight. Gauges are in thousandths (13 = .013). Press Save to keep changes with the tuning.">i</span></summary>
+      <div class="row wrap">
+        <span class="field">Scale <input id="tScale" type="number" step="0.25" min="10" max="40"> in</span>
+        <label class="field"><input type="checkbox" id="tMulti"> Multiscale</label>
+        <span class="field" id="tScale2Wrap" hidden>bass side <input id="tScale2" type="number" step="0.25" min="10" max="40"> in</span>
+        <span class="field">Units <select id="tUnit"><option value="lb">lb</option><option value="kg">kg</option><option value="N">N</option></select></span>
+      </div>
+      <div class="row wrap">
+        <span class="field">Transpose <span class="tmin">&minus;5</span><input id="tTrans" type="range" min="-5" max="5" step="1" value="0" list="tTicks"><span class="tmin">+5</span> <b id="tTransV" title="Semitones">None</b></span>
+        <datalist id="tTicks"><option value="-5"></option><option value="0"></option><option value="5"></option></datalist>
+        <button id="tTransApply" hidden>Apply to tuning</button>
+      </div>
+      <div class="row wrap">
+        <label class="switch" title="Pick gauges so every string sits near one tension"><input type="checkbox" id="tEqual"><span class="track"></span> Equal tension</label>
+        <span class="field">Target <input id="tTarget" type="number" step="0.5" min="5" max="80"> <span id="tTargetU">lb</span> a string</span>
+      </div>
+      <div class="scrollx"><table class="grid tens" id="tensTable"></table></div>
+      <div class="tot" id="tensTotal"></div>
+      <div class="sub">
+        <h4>Gauges for your target<span class="info" tabindex="0" role="button" aria-label="Picks the gauge closest to your target tension: plain up to .019, wound above. With Equal tension on, the table and the tuner suggest a heavier ▲ or lighter ▼ gauge. Transpose shows tensions with every string moved up or down." data-tip="Picks the gauge closest to your target tension: plain up to .019, wound above. With Equal tension on, the table and the tuner suggest a heavier ▲ or lighter ▼ gauge. Transpose shows tensions with every string moved up or down.">i</span></h4>
+        <div class="row wrap">
+          <span class="field">Wound <select id="tFamily"></select></span>
+          <button id="tSuggest">Use suggested gauges</button>
+        </div>
+      </div>
+      <div class="sub">
+        <h4>Next string order<span class="info" tabindex="0" role="button" aria-label="Gauge changes for your next set of strings, saved with the tuning. When the new strings are on, press New strings are on to move them into the table above." data-tip="Gauge changes for your next set of strings, saved with the tuning. When the new strings are on, press New strings are on to move them into the table above.">i</span></h4>
+        <div class="scrollx"><table class="grid tens" id="orderTable"></table></div>
+        <div class="row wrap">
+          <button id="orderAdd">Add a change</button>
+          <button id="orderSuggest">Add suggested gauges</button>
+          <button id="orderCopy">Copy order list</button>
+          <button id="orderFit" title="Put these gauges on the tuning and clear the list">New strings are on</button>
+          <span id="oMsg" class="msg"></span>
+        </div>
+      </div>
+      <div class="row wrap">
+        <button id="tSaveBtn" class="primary">Save to tuning</button>
+        <button id="tCopy">Copy string list</button>
+        <span id="tMsg" class="msg"></span>
+      </div>
+    </details>
+
+    <details id="setBox">
+      <summary>Settings<span class="info" tabindex="0" role="button" aria-label="For bass, use a USB interface if you can: laptop and phone mics hear very little below about 80 Hz." data-tip="For bass, use a USB interface if you can: laptop and phone mics hear very little below about 80 Hz.">i</span></summary>
+      <div class="set">
+        <label>Input <select id="devSel"><option value="">Default microphone</option></select></label>
+        <label>Channel <select id="chSel">
+          <option value="auto">Auto (loudest)</option><option value="0">Input 1</option><option value="1">Input 2</option>
+        </select></label>
+        <label>Reference A4 <span><input id="a4In" type="number" min="400" max="480" step="0.1"> Hz</span></label>
+        <label>In-tune window <select id="winSel">
+          <option value="0.5">&plusmn;0.5&cent;</option><option value="1">&plusmn;1&cent;</option>
+          <option value="2">&plusmn;2&cent;</option><option value="3">&plusmn;3&cent;</option>
+        </select></label>
+        <label>Sensitivity <span><input id="sensIn" type="range" min="-85" max="-25" step="1"> <b id="sensV"></b></span></label>
+        <label>Background <select id="themeSel">
+          <option value="sunset">Sunset beach</option><option value="deepsea">Deep sea</option><option value="night">Night (plain black)</option>
+          <option value="moonlit">Moonlit beach</option>
+        </select></label>
+        <label>Note names <select id="accSel"><option value="sharp">Sharps (C&sharp;)</option><option value="flat">Flats (D&flat;)</option></select></label>
+      </div>
+    </details>
+  </section>
+</main>
+
+<div id="devStage" hidden></div>
+<script src="js/instruments.js?v=0.6.6"></script>
+<script src="js/tension.js?v=0.6.6"></script>
+<script src="js/pitch-core.js?v=0.6.6"></script>
+<script src="js/displays.js?v=0.6.6"></script>
+<script src="js/app.js?v=0.6.6"></script>
+</body>
+</html>

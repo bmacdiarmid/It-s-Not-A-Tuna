@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>It's Not a Tuna: background ideas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<style>
+  body { margin: 0; background: #08090c; color: #efe6d2; font: 15px/1.4 Inter, system-ui, sans-serif; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: #8d887d; margin: 0 0 10px; max-width: 80ch; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8d887d; margin: 28px 0 6px; }
+  h2 b { color: #d8b46a; }
+  .grid { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .frame { border: 1px solid #2a2f3a; border-radius: 12px; overflow: hidden; background: #000; }
+  .desk { width: 780px; height: 468px; }
+  .desk iframe { width: 1300px; height: 780px; transform: scale(.6); transform-origin: 0 0; border: 0; }
+  .phone { width: 251px; height: 545px; border-radius: 28px; }
+  .phone iframe { width: 393px; height: 852px; transform: scale(.64); transform-origin: 0 0; border: 0; }
+</style>
+</head>
+<body>
+  <h1>Background ideas for It&rsquo;s Not a Tuna</h1>
+  <p>These are the real app, live, in four backgrounds. The tuner screen stays dark in all of them, because coloured needles and strobes read best on black. Only the page around it changes. Each one has a desktop view and a phone view.</p>
+
+  <h2><b>A</b> &middot; Night (the old look)</h2>
+  <p>Plain near-black. The easiest on the eyes in a dark room or on stage, and the best for battery on an iPhone.</p>
+  <div class="grid">
+    <div class="frame desk"><iframe src="index.html?theme=night" title="Night, desktop"></iframe></div>
+    <div class="frame phone"><iframe src="index.html?theme=night" title="Night, phone"></iframe></div>
+  </div>
+
+  <h2><b>B</b> &middot; Deep sea</h2>
+  <p>Still dark, so it reads just as well on stage, but navy instead of black, with faint light rays from the surface and waves along the bottom.</p>
+  <div class="grid">
+    <div class="frame desk"><iframe src="index.html?theme=deepsea" title="Deep sea, desktop"></iframe></div>
+    <div class="frame phone"><iframe src="index.html?theme=deepsea" title="Deep sea, phone"></iframe></div>
+  </div>
+
+  <h2><b>C</b> &middot; Sunset beach (the default since 0.6.2)</h2>
+  <p>Purple sky fading to orange, the sun going down into the sea with its reflection, and a palm on the right. Warm, and still dark enough for a gig.</p>
+  <div class="grid">
+    <div class="frame desk"><iframe src="index.html?theme=sunset" title="Sunset beach, desktop"></iframe></div>
+    <div class="frame phone"><iframe src="index.html?theme=sunset" title="Sunset beach, phone"></iframe></div>
+  </div>
+
+  <h2><b>D</b> &middot; Moonlit beach</h2>
+  <p>A starry night with a huge moon rising behind the title, its reflection on the sea, and palm trees on the beach. The darkest of the beach options, so the best one for stage.</p>
+  <div class="grid">
+    <div class="frame desk"><iframe src="index.html?theme=moonlit" title="Moonlit beach, desktop"></iframe></div>
+    <div class="frame phone"><iframe src="index.html?theme=moonlit" title="Moonlit beach, phone"></iframe></div>
+  </div>
+  <p style="margin-top:24px">Pick any of them in the app under Settings &rarr; Background. It remembers your choice.</p>
+</body>
+</html>
