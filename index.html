@@ -14,7 +14,7 @@
 <title>It&rsquo;s Not a Tuna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Shrikhand&family=Oswald:wght@700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=0.6.6">
+<link rel="stylesheet" href="css/app.css?v=0.7.3">
 <script>
   // Background, set before the page draws: ?theme= (previews) wins, then the saved setting, then Sunset beach.
   // themeV 2 (0.6.2): Sunset beach became the default, so a choice saved before then doesn't count.
@@ -44,7 +44,7 @@
     <span class="tag" aria-hidden="true">a very precise tuner</span>
   </h1>
   <div class="left">
-    <span class="beta">beta 0.6.6</span>
+    <span class="beta">beta 0.7.3</span>
     <div class="preview" id="previewCtl" role="group" aria-label="Preview on a device">
       <span>Preview</span><button data-dev="iphone">iPhone</button><button data-dev="ipad">iPad</button>
     </div>
@@ -63,7 +63,21 @@
         <label class="field"><input type="checkbox" id="cMulti"> Multiscale</label>
         <span class="field" id="cScale2Wrap" hidden>bass <input id="cScale2" type="number" step="0.25" min="10" max="40"> in</span>
       </div>
+      <button id="buildBtn" class="mini buildBtn" hidden title="Lock each string to the pitch you play, to build or change a tuning">&#128274; Lock strings</button>
+      <div id="toast" class="toast" hidden></div>
+      <div id="strobeSeg" class="strobeSeg seg" hidden role="radiogroup" aria-label="Strobe style">
+        <button data-k="bar">Bar</button><button data-k="rotary">Rotary</button>
+      </div>
       <div id="hint" class="hint">Press <b>Start listening</b> and allow the microphone.</div>
+    </div>
+    <div id="buildBar" class="buildBar" hidden>
+      <div class="bTop"><span id="bMsg" class="bMsg"></span>
+        <button id="bLock" class="primary">&#128274; Lock</button></div>
+      <div class="bTop">
+        <input id="bName" placeholder="Name this tuning">
+        <button id="bSave">Save tuning</button>
+        <button id="bDone">Done</button>
+      </div>
     </div>
     <div class="styleBar" id="styleBar" role="tablist" aria-label="Display style"></div>
     <div class="readout">
@@ -80,8 +94,11 @@
 
   <section class="panel">
     <div class="row">
-      <select id="instSel" aria-label="Instrument and tuning"></select>
-      <span id="dirty" class="dirty" hidden>edited</span>
+      <div class="pick3">
+        <label><span>Instrument</span><select id="instKind"></select></label>
+        <label><span>Strings</span><select id="instCount"></select></label>
+        <label><span>Tuning <b id="dirty" class="dirty" hidden>edited</b></span><select id="instSel"></select></label>
+      </div>
     </div>
     <div class="row seg" id="modeSeg" role="radiogroup" aria-label="Mode">
       <button data-mode="auto">Auto string</button>
@@ -89,22 +106,16 @@
     </div>
     <div id="changes" class="changes"></div>
     <div id="strings" class="strings"></div>
-    <p class="tip" id="stringTip">Auto picks the nearest string. Click a string to lock onto it.</p>
+    <p class="tip" id="stringTip">Auto picks the nearest string. Click a string to tune only that one.</p>
 
     <details id="editBox">
       <summary>Edit tuning</summary>
       <table class="grid" id="tuneTable"></table>
       <div class="row wrap">
-        <button id="addHeard" class="primary" title="Play a note, then press this to add it as a new string">+ Add note</button>
-        <button id="addString">Add a string</button>
-        <span class="info" tabindex="0" role="button" aria-label="Build a tuning by ear: play a note, then press + Add note to add it as the next string, starting with string 1. The ♪ button on a row sets that string to the note you're playing." data-tip="Build a tuning by ear: play a note, then press + Add note to add it as the next string, starting with string 1. The ♪ button on a row sets that string to the note you're playing.">i</span>
+        <span class="tip">To build a tuning by ear, use &#128274; Lock strings in The Tuna.</span>
         <span id="editMsg" class="msg"></span>
       </div>
-      <div class="row wrap">
-        <span class="field">Start a new tuning for <select id="newType"><option value="guitar">Guitar</option><option value="bass">Bass</option><option value="steel">Pedal steel</option></select></span>
-        <button id="newTuning">Start from scratch</button>
-      </div>
-      <div class="sub">
+      <div class="sub" id="jiBox">
         <h4>Sweeten to just intonation<span class="info" tabindex="0" role="button" aria-label="Moves each open string toward pure intervals from the root. 100% is fully just; many steel players use about half." data-tip="Moves each open string toward pure intervals from the root. 100% is fully just; many steel players use about half.">i</span></h4>
         <div class="row wrap">
           <span class="field">Root <select id="jiRoot"></select></span>
@@ -140,8 +151,11 @@
       <div class="scrollx"><table class="grid cope" id="copeTable"></table></div>
       <div class="row wrap">
         <button id="addPedal">Add a pedal</button>
-        <select id="kneeKind"></select>
-        <button id="addKnee">Add a knee lever</button>
+      </div>
+      <div class="kneeAdd" id="kneeAdd">
+        <span class="kl">Add a knee lever</span>
+        <div class="kg"><span>Left knee</span><button data-k="LKL">Left</button><button data-k="LKR">Right</button><button data-k="LKV">Vertical</button></div>
+        <div class="kg"><span>Right knee</span><button data-k="RKL">Left</button><button data-k="RKR">Right</button><button data-k="RKV">Vertical</button></div>
       </div>
     </details>
 
@@ -213,10 +227,10 @@
 </main>
 
 <div id="devStage" hidden></div>
-<script src="js/instruments.js?v=0.6.6"></script>
-<script src="js/tension.js?v=0.6.6"></script>
-<script src="js/pitch-core.js?v=0.6.6"></script>
-<script src="js/displays.js?v=0.6.6"></script>
-<script src="js/app.js?v=0.6.6"></script>
+<script src="js/instruments.js?v=0.7.3"></script>
+<script src="js/tension.js?v=0.7.3"></script>
+<script src="js/pitch-core.js?v=0.7.3"></script>
+<script src="js/displays.js?v=0.7.3"></script>
+<script src="js/app.js?v=0.7.3"></script>
 </body>
 </html>

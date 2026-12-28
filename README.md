@@ -15,9 +15,11 @@ For your phone it needs to be hosted on https, e.g. GitHub Pages; that's Beta 4.
 - **Strings display:** a chromatic tuner on top (nearest note and cents), with every string of the
   tuning and its target note below. The string you're nearest lights up and shows its own offset.
   Held pedals and levers show their changed notes in gold.
-- **Add note:** in Edit tuning, play a note and press + Add note to add it as the next string; the
-  note button on a row sets that string to what you're playing. "Start from scratch" gives an empty
-  guitar, bass or pedal steel tuning to build by ear.
+- **Instrument, Strings, Tuning:** three menus at the top. Guitar (5 to 12 strings), bass guitar,
+  pedal steel, lap steel, banjo, ukulele, bouzouki, mandolin, violin, cello and double bass. Pedals,
+  knee levers and the sweetener appear only for pedal steel (the sweetener for lap steel too).
+- **Lock strings (The Tuna):** pick "Custom: build in The Tuna" or press Lock strings, play each
+  string, and lock it: the exact pitch you play (note and cents) becomes that string. Then save.
 - **Sushi belt:** salmon, tamago, ebi, maki, unagi, ikura and cucumber ride the belt; when you're in
   tune the belt stops and the plate in front turns into tuna.
 - **Tensions:** Transpose (what-if, up or down 12 semitones, with Apply to tuning), Equal tension
@@ -58,10 +60,10 @@ iPhone, then Share > Add to Home Screen.
 ## What's in beta 0.1
 - Pitch engine: McLeod pitch method plus harmonic refinement, in an AudioWorklet. Tested
   to within about half a cent on synthetic guitar, bass and steel tones (`node test/detector-test.js`).
-- Nine displays: Strobe, Rotary strobe, LED, Needle, Big readout, Stage, plus three fun ones:
-  Tuna (swim the tuna into the ring), Sushi belt (the plates stop when you're in tune) and Spirit level.
+- Eight displays: The Tuna, Needle, LED, Big readout, Strobe (with a Bar / Rotary switch), plus three fun ones:
+  Fishy Fish (swim the tuna into the ring), Sushi belt (the plates stop when you're in tune) and Spirit level.
 - Steady switch: averages the reading over 0.5 to 3 seconds (trimmed mean) so quick wobbles are easy to follow.
-- Auto string, string lock (click a string), and Chromatic modes. Space = start/stop, Esc = clear.
+- Auto string, one-string (click a string), and Chromatic modes. Space = start/stop, Esc = clear.
 - Presets: bass 4/5/6, guitar 6/7/8, 12-string, pedal steel E9 (10 and 12) and C6 (10 and 12).
   Default is Bryce's E9: A, B, C pedals; LKL, LKR, RKL, RKR.
 - Edit tuning: add/remove strings, notes, octaves, sweeteners in cents, just-intonation helper.
