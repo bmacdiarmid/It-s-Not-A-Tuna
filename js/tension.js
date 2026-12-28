@@ -30,7 +30,8 @@ function suggestGauge(targetLb, scale, freq, family, kind) {
   const need = targetLb * 386.4 / Math.pow(2 * scale * freq, 2);
   const t = UW_COEF[kind === 'bass' ? 'bass' : 'guitar'];
   const plain = Math.sqrt(need / t.plain);
-  if (kind !== 'bass' && plain <= 0.0195) return { gauge: Math.max(0.007, Math.round(plain * 1000) / 1000), type: 'plain' };
+  // Plain strings come in half sizes (.0095, .0115, .0135...); wound ones in whole thousandths.
+  if (kind !== 'bass' && plain <= 0.0195) return { gauge: Math.max(0.007, Math.round(plain * 2000) / 2000), type: 'plain' };
   const g = Math.sqrt(need / (t[family] || t.nickel));
   return { gauge: Math.max(0.017, Math.round(g * 1000) / 1000), type: family || 'nickel' };
 }

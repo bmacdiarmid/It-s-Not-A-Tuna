@@ -56,7 +56,7 @@
   const SET = Object.assign({
     a4: 440, style: 'strings', mode: 'auto', window: 1, sens: -60, steady: false, avg: 1,
     deviceId: '', channel: 'auto', acc: 'sharp', instId: 'steel-e9-10',
-    tUnit: 'lb', tTargets: {}, tFamily: 'nickel', tEqual: true, theme: 'sunset',
+    tUnit: 'lb', tTargets: {}, tFamily: 'nickel', tEqual: true, theme: 'sunset', strobe: 'bar',
   }, LS.get('cs.settings', {}));
   // Beta 0.5: Bryce likes about 20 lb on every string, so that's the starting target for guitar and steel.
   if (!SET.tMig) { SET.tTargets.steel = SET.tTargets.steel || 20; SET.tTargets.guitar = SET.tTargets.guitar || 20; SET.tMig = 1; }
@@ -66,20 +66,36 @@
   if (!['sunset', 'deepsea', 'night', 'moonlit'].includes(SET.theme)) { SET.theme = 'sunset'; saveSet(); } // Beach day was retired in 0.6.4
   // 0.5.4: it always opens on The Tuna (key 'strings', once called Create); picking another display lasts until the app is closed.
   SET.style = 'strings';
+  if (SET.strobe !== 'rotary') SET.strobe = 'bar';
   let custom = LS.get('cs.custom', []);
+  // Tunings saved before 0.7 only know guitar, bass or steel: file them under that instrument.
+  custom.forEach(o => { if (!INSTRUMENTS.some(x => x.k === o.inst)) o.inst = o.type === 'steel' ? 'steel' : o.type === 'bass' ? 'bass' : 'guitar'; });
+  custom.forEach(o => {
+    (o.strings || []).forEach(x => { if (x.type === 'plain' && x.gauge > 0.04 && x.gauge <= 0.3) x.gauge = Math.round(x.gauge * 1000) / 10000; });
+    (o.order || []).forEach(r => { if (r.type === 'plain' && r.to > 0.04 && r.to <= 0.3) r.to = Math.round(r.to * 1000) / 10000; });
+  });
+  LS.set('cs.custom', custom);
   let inst = null;        // working copy of the current instrument
   let dirty = false;
   const active = new Map(); // change id -> 'full' or 'indent'
   let lockIdx = null;
+  let build = null;        // Lock strings mode in The Tuna: { locked: Set of string indexes, sel, fresh }
 
   function findInst(id) {
     return PRESETS.find(p => p.id === id) || custom.find(p => p.id === id) || null;
   }
   function normalise(o) {
+    // Tunings saved before 0.7 only know guitar, bass or steel.
+    if (!INSTRUMENTS.some(x => x.k === o.inst)) o.inst = o.type === 'steel' ? 'steel' : o.type === 'bass' ? 'bass' : 'guitar';
+    o.type = instInfo(o.inst).type;
     o.changes = o.changes || [];
     o.strings.forEach(s => { s.cents = +s.cents || 0; });
     o.scale = o.scale || (o.type === 'bass' ? 34 : o.type === 'steel' ? 24 : 25.5);
     o.order = Array.isArray(o.order) ? o.order : [];
+    // Before 0.7.2, typing 115 for a .0115 plain string saved .115. No plain string is over .040, so fix it.
+    const fixPlain = x => { if (x.type === 'plain' && x.gauge > 0.04 && x.gauge <= 0.3) x.gauge = Math.round(x.gauge * 1000) / 10000; };
+    o.strings.forEach(fixPlain);
+    o.order.forEach(r => { if (r.type === 'plain' && r.to > 0.04 && r.to <= 0.3) r.to = Math.round(r.to * 1000) / 10000; });
     fillGauges(o);
     return o;
   }
@@ -132,7 +148,19 @@
     const newT = tensionLb(unitWeightEst(g.gauge, g.type, kindOf(inst)), scaleFor(inst, i), f);
     return { dir: g.gauge > s.gauge ? 1 : -1, g, now, newT, target };
   }
-  const gname = g => '.' + String(Math.round(g * 1000)).padStart(3, '0');
+  // Gauges as makers print them: whole thousandths as .046, half sizes and finer as .0115.
+  const gname = g => { const t = Math.round(g * 10000); return t % 10 ? '.' + String(t).padStart(4, '0') : '.' + String(t / 10).padStart(3, '0'); };
+  // What you type in a gauge box: .0115, 0.0115, 11.5 or 46 (thousandths). On a plain string, 115 means .0115:
+  // plain strings stop around .030, so 115 can't mean .115 there. Returns inches, or null if it isn't a gauge.
+  function parseGauge(text, plain) {
+    const t = String(text).trim().replace(',', '.').replace(/^0(?=\.)/, '');
+    if (!t) return null;
+    let v;
+    if (/^\.\d+$/.test(t)) v = parseFloat('0' + t);
+    else { const n = parseFloat(t); if (!Number.isFinite(n)) return null; v = plain && n > 30 && n <= 300 ? n / 10000 : n / 1000; }
+    v = Math.round(v * 10000) / 10000;
+    return v >= 0.005 && v <= 0.25 ? v : null;
+  }
   // Best gauge for a string at your target tension, for The Tuna display. ok: the string on now is close enough.
   function bestGauge(i) {
     const s = inst.strings[i]; if (!s) return null;
@@ -192,7 +220,7 @@
       const rng = ch.length ? (fmtT(Math.min(...ch)) === fmtT(Math.max(...ch)) ? fmtT(ch[0]) : fmtT(Math.min(...ch)) + '\u2013' + fmtT(Math.max(...ch))) : '\u2014';
       const tm = noteMidi(s) + tTrans;
       h += `<tr data-i="${i}"><td>${esc(s.label || String(i + 1))}</td><td class="${tTrans ? 'trn' : ''}">${nameOf(tm)}${octOf(tm)}</td>
-        <td>.<input class="g" data-k="g" type="number" min="5" max="200" step="1" value="${Math.round(s.gauge * 1000)}"></td>
+        <td><input class="g" data-k="g" inputmode="decimal" value="${gname(s.gauge)}" title="Type .0115, 11.5 or 46"></td>
         <td><select data-k="type">${typeOpts(s.type)}</select></td>
         <td><input class="uw" data-k="uw" placeholder="${est.toFixed(7)}" value="${s.uw > 0 ? s.uw : ''}"></td>
         <td class="lb">${fmtT(t)}</td>${hasCh ? `<td class="rng">${rng}</td>` : ''}${eq ? sg : `
@@ -207,7 +235,7 @@
     const cur = LS.get('cs.current', null);
     if (keepEdits && cur && cur.baseId === id && cur.inst) { inst = normalise(cur.inst); dirty = true; }
     else { const base = findInst(id) || PRESETS[0]; inst = normalise(clone(base)); dirty = false; SET.instId = base.id; }
-    active.clear(); lockIdx = null; tTrans = 0; freshReading();
+    active.clear(); lockIdx = null; build = null; tTrans = 0; freshReading();
     saveSet(); renderAll();
   }
   function touch() {
@@ -248,6 +276,10 @@
 
   function median(a) { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; }
   function pickTarget(f) {
+    if (build && build.sel !== null && !build.locked.has(build.sel) && inst.strings[build.sel]) {
+      const m = Math.round(69 + 12 * Math.log2(f / SET.a4)), s = inst.strings[build.sel];
+      return { key: 'b' + m, midi: m, cents: 0, f: midiFreq(m), label: 'String ' + (s.label || build.sel + 1) + ' \u00b7 locking' };
+    }
     if (SET.mode === 'chromatic' || !inst.strings.length) {
       const m = Math.round(69 + 12 * Math.log2(f / SET.a4));
       return { key: 'm' + m, midi: m, cents: 0, f: midiFreq(m), label: 'Chromatic' };
@@ -436,7 +468,8 @@ registerProcessor('cs-pitch', CSPitch);`;
     if (SET.style === 'strings') {
       // Chromatic on top, every string and its target below.
       const ts = targets(), order = inst.type === 'steel' ? ts : ts.slice().reverse();
-      st.lanes = order.map(t => { const a = gaugeAdvice(t.i); return { label: t.label, note: nameOf(t.midi), oct: octOf(t.midi), changed: t.changed, gauge: a ? a.dir : 0, best: bestGauge(t.i) }; });
+      const tens = instInfo(inst.inst).tension !== false;
+      st.lanes = order.map(t => { const a = tens ? gaugeAdvice(t.i) : null; return { label: t.label, note: nameOf(t.midi), oct: octOf(t.midi), changed: t.changed, gauge: a ? a.dir : 0, best: tens ? bestGauge(t.i) : null }; });
       if (reading && listening && now - lastGood < 4000) {
         const fs = reading.T.f * Math.pow(2, reading.cents / 1200);
         const m = Math.round(69 + 12 * Math.log2(fs / SET.a4));
@@ -447,6 +480,19 @@ registerProcessor('cs-pitch', CSPitch);`;
         if (best !== null && bd <= 60) { st.near = { lane: order.findIndex(t => t.i === best), cents: 1200 * Math.log2(fs / ts[best].f) }; st.idx = best; }
         else st.idx = null;
       }
+      if (build) {
+        st.build = true;
+        st.lanes.forEach((l, k) => { const i = order[k].i; l.lock = build.locked.has(i); l.sel = build.sel === i; });
+        const k = build.sel !== null && !build.locked.has(build.sel) ? order.findIndex(t => t.i === build.sel) : -1;
+        if (k >= 0) {
+          st.near = null; st.idx = null;
+          if (st.chrom && reading.T.key[0] === 'b') {
+            // The string being locked shows whatever you're playing, to the cent.
+            Object.assign(st.lanes[k], { note: st.chrom.note, oct: st.chrom.oct, live: true });
+            st.near = { lane: k, cents: st.chrom.cents, free: true };
+          }
+        }
+      }
     }
     return st;
   }
@@ -455,7 +501,7 @@ registerProcessor('cs-pitch', CSPitch);`;
   function frame(t) {
     const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
     const st = displayState();
-    if (cw > 0) Displays.draw(SET.style, g, cw, chh, st, dt);
+    if (cw > 0) Displays.draw(SET.style === 'strobe' && SET.strobe === 'rotary' ? 'rotary' : SET.style, g, cw, chh, st, dt);
     // Level meter
     const db = 20 * Math.log10(level + 1e-12);
     $('#lvl').style.width = Math.max(0, Math.min(100, (db + 90) / 90 * 100)) + '%';
@@ -467,7 +513,7 @@ registerProcessor('cs-pitch', CSPitch);`;
       $('#heard').textContent = Math.abs(st.cents) > 60 ? 'Hearing ' + nameOf(heard) + octOf(heard) : '';
     } else $('#heard').textContent = '';
     const hot = st.has && st.idx !== null && st.idx !== undefined ? st.idx : null;
-    const tip = st.idx !== null && st.idx !== undefined ? adviceText(st.idx) : '';
+    const tip = st.idx !== null && st.idx !== undefined && instInfo(inst.inst).tension !== false ? adviceText(st.idx) : '';
     if (tip !== lastTip) { lastTip = tip; $('#gaugeTip').textContent = tip; $('#gaugeTip').hidden = !tip; }
     if (hot !== lastHot) {
       lastHot = hot;
@@ -480,20 +526,39 @@ registerProcessor('cs-pitch', CSPitch);`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function setHint(t) { $('#hint').textContent = t; $('#hint').hidden = !t; }
 
+  // Three menus: instrument, how many strings, tuning. Saved tunings sit under the presets for the same instrument and count.
+  const pairsFor = (k, n) => instInfo(k).pairs || (k === 'guitar' && n === 12);
+  function countsFor(k) {
+    const c = new Set(instInfo(k).counts);
+    custom.filter(t => t.inst === k).forEach(t => c.add(t.strings.length));
+    return [...c].sort((x, y) => x - y);
+  }
   function renderInstSel() {
-    const cats = [];
-    for (const p of PRESETS) if (!cats.includes(p.cat)) cats.push(p.cat);
-    let h = '';
-    if (custom.length) h += `<optgroup label="My tunings">${custom.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>`;
-    for (const c of cats) h += `<optgroup label="${esc(c)}">${PRESETS.filter(p => p.cat === c).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`;
+    const k = inst.inst, n = inst.strings.length;
+    $('#instKind').innerHTML = INSTRUMENTS.map(i => `<option value="${i.k}">${esc(i.name)}</option>`).join('');
+    $('#instKind').value = k;
+    const counts = countsFor(k); if (n && !counts.includes(n)) { counts.push(n); counts.sort((x, y) => x - y); }
+    $('#instCount').innerHTML = counts.map(c => `<option value="${c}">${c}${pairsFor(k, c) ? ` · ${c / 2} pairs` : ''}</option>`).join('');
+    $('#instCount').value = String(n);
+    const pre = PRESETS.filter(p => p.inst === k && p.strings.length === n), mine = custom.filter(p => p.inst === k && p.strings.length === n);
+    const ids = [...pre, ...mine].map(p => p.id);
+    let h = pre.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    if (mine.length) h += `<optgroup label="My tunings">${mine.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>`;
+    const cur = ids.includes(inst.id) ? inst.id : '__cur';
+    if (cur === '__cur') h = `<option value="__cur">${build && build.fresh ? 'Custom (locking strings)' : 'Unsaved tuning'}</option>` + h;
+    h += '<option value="__build">Custom: build in The Tuna…</option>';
     $('#instSel').innerHTML = h;
-    $('#instSel').value = SET.instId;
+    $('#instSel').value = cur;
     $('#dirty').hidden = !dirty;
+  }
+  function firstTuning(k, n) {
+    const p = PRESETS.find(x => x.inst === k && x.strings.length === n) || custom.find(x => x.inst === k && x.strings.length === n);
+    return p ? p.id : null;
   }
 
   function renderChanges() {
     const box = $('#changes');
-    if (!inst.changes.length || SET.mode === 'chromatic') { box.innerHTML = ''; return; }
+    if (!inst.changes.length || SET.mode === 'chromatic' || !instInfo(inst.inst).pedals) { box.innerHTML = ''; return; }
     box.innerHTML = '<div class="lbl">Hold a change to tune its stop (click to toggle)</div>' + inst.changes.map(c =>
       `<span class="chg"><button data-id="${esc(c.id)}" data-pos="full" class="${c.kind === 'pedal' ? '' : 'knee'} ${active.get(c.id) === 'full' ? 'on' : ''}" title="${esc(c.kind === 'pedal' ? 'Pedal ' + c.name : KNEE_NAMES[c.kind] || c.kind)}">${esc(c.name)}</button>` +
       (hasIndent(c) ? `<button data-id="${esc(c.id)}" data-pos="indent" class="ind ${active.get(c.id) === 'indent' ? 'on' : ''}" title="${esc(c.name)} at the indent">\u00bd</button>` : '') + '</span>').join('');
@@ -513,21 +578,20 @@ registerProcessor('cs-pitch', CSPitch);`;
     lastHot = undefined;
     $('#strings').style.opacity = SET.mode === 'chromatic' ? 0.45 : 1;
     $('#stringTip').textContent = SET.mode === 'chromatic' ? 'Chromatic shows the nearest note, ignoring the tuning.' :
-      lockIdx !== null ? 'Locked to one string. Click it again to go back to auto.' : 'Auto picks the nearest string. Click a string to lock onto it.';
+      lockIdx !== null ? 'Tuning only this string. Click it again to go back to auto.' : 'Auto picks the nearest string. Click a string to tune only that one.';
   }
 
   const noteOpts = sel => names().map((n, i) => `<option value="${NOTES_SHARP[i]}" ${NOTES_SHARP[i] === sel ? 'selected' : ''}>${n}</option>`).join('');
   const octOpts = sel => [0, 1, 2, 3, 4, 5, 6].map(o => `<option ${o === sel ? 'selected' : ''}>${o}</option>`).join('');
 
   function renderEditor() {
-    let h = '<tr><th>String</th><th>Note</th><th>Octave</th><th>Sweetener (¢)</th><th></th><th></th></tr>';
-    if (!inst.strings.length) h += '<tr><td colspan="6" class="tip">No strings yet. Press Start listening, play your first string (string 1), then press + Add note.</td></tr>';
+    const info = instInfo(inst.inst), showC = info.sweeten || inst.strings.some(x => x.cents);
+    let h = `<tr><th>String</th><th>Note</th><th>Octave</th>${showC ? '<th>Sweetener (¢)</th>' : ''}<th></th></tr>`;
     inst.strings.forEach((s, i) => {
       h += `<tr data-i="${i}"><td><input data-k="label" value="${esc(s.label || String(i + 1))}" style="width:3.2em"></td>
         <td><select data-k="note">${noteOpts(NOTES_SHARP[noteIndex(s.note)])}</select></td>
         <td><select data-k="oct">${octOpts(s.oct)}</select></td>
-        <td><input data-k="cents" type="number" step="0.1" min="-50" max="50" value="${s.cents || 0}"></td>
-        <td><button class="x hear" data-k="hear" title="Set this string to the note you're playing">\u266a</button></td>
+        ${showC ? `<td><input data-k="cents" type="number" step="0.1" min="-50" max="50" value="${s.cents || 0}"></td>` : ''}
         <td><button class="x" data-k="del" title="Remove string" ${inst.strings.length < 2 ? 'disabled' : ''}>×</button></td></tr>`;
     });
     $('#tuneTable').innerHTML = h;
@@ -541,9 +605,11 @@ registerProcessor('cs-pitch', CSPitch);`;
     const keep = isCustom() ? SET.instId : $('#overSel').value;
     $('#overSel').innerHTML = custom.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
     if (custom.some(c => c.id === keep)) $('#overSel').value = keep;
-    $('#myList').innerHTML = custom.length ? custom.map(c => `<div class="it" data-id="${esc(c.id)}">
+    $('#myList').innerHTML = custom.length ? custom.map(c => renaming === c.id ? `<div class="it" data-id="${esc(c.id)}">
+        <input class="rn" value="${esc(c.name)}" aria-label="New name">
+        <button data-a="rnok" class="primary">Save</button><button data-a="rnno">Cancel</button></div>` : `<div class="it" data-id="${esc(c.id)}">
         <span class="nm">${esc(c.name)}</span>${c.id === SET.instId ? '<span class="cur">open</span>' : ''}
-        <button data-a="del" class="danger">Delete</button></div>`).join('')
+        <button data-a="ren">Rename</button><button data-a="del" class="danger">Delete</button></div>`).join('')
       : '<div class="empty">Nothing saved yet.</div>';
   }
 
@@ -583,16 +649,22 @@ registerProcessor('cs-pitch', CSPitch);`;
     document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === SET.mode));
     document.querySelectorAll('#styleBar button').forEach(b => b.setAttribute('aria-selected', b.dataset.style === SET.style));
     $('#scaleBox').hidden = SET.style !== 'strings';
+    $('#strobeSeg').hidden = SET.style !== 'strobe';
+    $('#buildBtn').hidden = SET.style !== 'strings';
+    document.querySelectorAll('#strobeSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.k === SET.strobe));
+    const info = instInfo(inst.inst);
+    $('#copeBox').hidden = !info.pedals;
+    $('#jiBox').hidden = !info.sweeten;
+    $('#tensBox').hidden = info.tension === false;
     $('.canvasWrap').classList.toggle('create', SET.style === 'strings');
     $('#steadyIn').checked = SET.steady;
     $('#avgSel').value = String(SET.avg);
     $('#avgSel').disabled = !SET.steady;
-    $('#kneeKind').innerHTML = KNEE_KINDS.map(k => `<option value="${k}">${k} · ${KNEE_NAMES[k]}</option>`).join('');
   }
 
   function renderAll() {
     // Each part redraws on its own, so a problem in one can never leave the others showing the old tuning.
-    for (const f of [renderInstSel, renderChanges, renderStrings, renderEditor, renderCope, renderTension, renderSettings]) {
+    for (const f of [renderInstSel, renderChanges, renderStrings, renderEditor, renderCope, renderTension, renderSettings, renderBuild]) {
       try { f(); } catch (err) { console.error('It\'s Not a Tuna: ' + f.name + ' failed', err); }
     }
   }
@@ -600,10 +672,24 @@ registerProcessor('cs-pitch', CSPitch);`;
   function freshReading() { reading = null; hist = []; lastGood = 0; curKey = null; lastHot = undefined; lastTip = null; }
 
   // ---------- Events ----------
-  $('#styleBar').innerHTML = Object.entries(Displays.STYLES).map(([k, v]) => `<button role="tab" data-style="${k}">${v.name}</button>`).join('');
+  $('#styleBar').innerHTML = Object.entries(Displays.STYLES).filter(([k]) => k !== 'rotary').map(([k, v]) => `<button role="tab" data-style="${k}">${v.name}</button>`).join('');
   $('#styleBar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.style = b.dataset.style; saveSet(); renderSettings(); });
   $('#startBtn').addEventListener('click', () => (listening ? stopAudio() : startAudio()));
-  $('#instSel').addEventListener('change', e => { SET.instId = e.target.value; $('#saveName').value = ''; loadInst(SET.instId); });
+  $('#strobeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.strobe = b.dataset.k; saveSet(); renderSettings(); });
+  $('#instKind').addEventListener('change', e => {
+    const k = e.target.value, id = firstTuning(k, instInfo(k).def) || firstTuning(k, countsFor(k)[0]);
+    if (id) { $('#saveName').value = ''; LS.set('cs.current', null); loadInst(id); }
+  });
+  $('#instCount').addEventListener('change', e => {
+    const id = firstTuning(inst.inst, +e.target.value);
+    if (id) { $('#saveName').value = ''; LS.set('cs.current', null); loadInst(id); }
+  });
+  $('#instSel').addEventListener('change', e => {
+    const v = e.target.value;
+    if (v === '__cur') return;
+    if (v === '__build') { startBuild(true); return; }
+    SET.instId = v; $('#saveName').value = ''; LS.set('cs.current', null); loadInst(SET.instId);
+  });
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.mode = b.dataset.mode; reading = null; saveSet(); renderAll(); });
 
   $('#changes').addEventListener('click', e => {
@@ -611,7 +697,7 @@ registerProcessor('cs-pitch', CSPitch);`;
     const c = inst.changes.find(x => x.id === b.dataset.id), pos = b.dataset.pos || 'full';
     if (active.get(c.id) === pos) active.delete(c.id);
     else {
-      // One knee can only push one way at a time.
+      // One knee works one lever at a time (left, right or vertical); the two knees can be used together.
       if (c.kind !== 'pedal') for (const o of inst.changes) if (o.kind !== 'pedal' && o.id !== c.id && o.kind[0] === c.kind[0]) active.delete(o.id);
       active.set(c.id, pos);
     }
@@ -647,13 +733,6 @@ registerProcessor('cs-pitch', CSPitch);`;
   function eFlash(t) { $('#editMsg').textContent = t; setTimeout(() => { if ($('#editMsg').textContent === t) $('#editMsg').textContent = ''; }, 3500); }
   const NO_NOTE = () => (listening ? 'Play the note first, then press the button within a couple of seconds.' : 'Press Start listening, play the note, then press the button.');
   $('#tuneTable').addEventListener('click', e => {
-    if (e.target.dataset.k === 'hear') {
-      const n = heardNote(), i = +e.target.closest('tr').dataset.i;
-      if (!n) { eFlash(NO_NOTE()); return; }
-      const s = inst.strings[i]; s.note = n.note; s.oct = n.oct; s.cents = 0;
-      const g = suggestGauge(targetLb(), scaleFor(inst, i), openFreq(s), family(), kindOf(inst)); s.gauge = g.gauge; s.type = g.type; delete s.uw;
-      touch(); eFlash(`String ${s.label || i + 1} set to ${nameOf(noteMidi(s))}${s.oct}`); return;
-    }
     if (e.target.dataset.k !== 'del') return;
     const i = +e.target.closest('tr').dataset.i;
     inst.strings.splice(i, 1);
@@ -665,27 +744,6 @@ registerProcessor('cs-pitch', CSPitch);`;
     }
     lockIdx = null; touch();
   });
-  $('#addHeard').addEventListener('click', () => {
-    const n = heardNote();
-    if (!n) { eFlash(NO_NOTE()); return; }
-    inst.strings.push({ note: n.note, oct: n.oct, cents: 0 });
-    fillGauges(inst);
-    touch(); eFlash(`Added string ${inst.strings.length}: ${nameOf(noteMidi(n))}${n.oct}`);
-  });
-  $('#newTuning').addEventListener('click', () => {
-    const type = $('#newType').value;
-    inst = normalise({ id: 'new-' + Date.now().toString(36), name: 'New tuning', type, cat: 'My tunings', strings: [], changes: [] });
-    active.clear(); lockIdx = null; tTrans = 0; freshReading();
-    $('#saveName').value = '';
-    $('#editBox').open = true;
-    touch(); eFlash('Empty tuning ready. Play string 1 and press + Add note.');
-  });
-  $('#addString').addEventListener('click', () => {
-    const last = inst.strings[inst.strings.length - 1] || { note: 'E', oct: 2 };
-    inst.strings.push({ note: last.note, oct: last.oct, cents: 0 });
-    fillGauges(inst);
-    touch();
-  });
   $('#jiAmt').addEventListener('input', e => { $('#jiAmtV').textContent = e.target.value + '%'; });
   $('#jiApply').addEventListener('click', () => {
     const root = noteIndex($('#jiRoot').value), amt = +$('#jiAmt').value / 100;
@@ -693,6 +751,87 @@ registerProcessor('cs-pitch', CSPitch);`;
     touch();
   });
   $('#jiReset').addEventListener('click', () => { inst.strings.forEach(s => { s.cents = 0; }); touch(); });
+
+  // ---------- Lock strings (The Tuna builds tunings) ----------
+  // Pick a string, play it until it sounds right, lock it: the exact pitch (note and cents) becomes that string.
+  const laneOrder = () => { const ts = targets(); return inst.type === 'steel' ? ts : ts.slice().reverse(); };
+  const sLabel = i => (inst.strings[i] && inst.strings[i].label) || String(i + 1);
+  let bNote = '', bNoteAt = 0;
+  function bFlash(t) { bNote = t; bNoteAt = performance.now(); renderBuild(); setTimeout(renderBuild, 4000); }
+  function startBuild(fresh) {
+    if (fresh) {
+      // A new tuning from the current one's notes; nothing is locked yet. Pedals and levers stay.
+      bakeTrans();
+      inst = normalise(Object.assign(clone(inst), { id: 'new-' + Date.now().toString(36), name: 'Custom', cat: 'My tunings' }));
+      inst.strings.forEach(x => { x.cents = 0; });
+      active.clear(); lockIdx = null;
+      build = { locked: new Set(), sel: laneOrder()[0].i, fresh: true };
+      dirty = true; LS.set('cs.current', { baseId: SET.instId, inst });
+    } else build = { locked: new Set(inst.strings.map((x, i) => i)), sel: null, fresh: false };
+    bNote = '';
+    SET.style = 'strings'; saveSet(); freshReading(); renderAll();
+  }
+  function nextOpen(from) {
+    const ord = laneOrder().map(t => t.i), k = ord.indexOf(from);
+    for (let j = 1; j <= ord.length; j++) { const i = ord[(k + j) % ord.length]; if (!build.locked.has(i)) return i; }
+    return null;
+  }
+  function lockSel() {
+    if (!build || build.sel === null || build.locked.has(build.sel)) return;
+    const i = build.sel;
+    const fresh = listening && reading && performance.now() - lastGood < 1500 && reading.T.key[0] === 'b';
+    if (!fresh) { bFlash(listening ? `Play string ${sLabel(i)} first, then lock it while it's sounding.` : 'Press Start listening, play the string, then lock it.'); return; }
+    const fs = reading.T.f * Math.pow(2, reading.cents / 1200);
+    const m = Math.round(69 + 12 * Math.log2(fs / SET.a4)), c = 1200 * Math.log2(fs / midiFreq(m)), n = midiNote(m);
+    const s = inst.strings[i];
+    s.note = n.note; s.oct = n.oct; s.cents = Math.max(-50, Math.min(50, Math.round(c * 10) / 10));
+    if (instInfo(inst.inst).tension !== false) { const g = suggestGauge(targetLb(), scaleFor(inst, i), openFreq(s), family(), kindOf(inst)); s.gauge = g.gauge; s.type = g.type; delete s.uw; }
+    build.locked.add(i);
+    build.sel = nextOpen(i);
+    const ct = Math.abs(s.cents) >= 0.05 ? ` ${s.cents > 0 ? '+' : '−'}${Math.abs(s.cents).toFixed(1)}¢` : '';
+    freshReading(); touch();
+    bFlash(`Locked string ${sLabel(i)} at ${nameOf(m)}${n.oct}${ct}.` + (build.sel === null ? ' All strings locked: name it and save.' : ''));
+  }
+  function renderBuild() {
+    const on = !!build && SET.style === 'strings';
+    $('#buildBar').hidden = !on;
+    $('#buildBtn').textContent = build ? '🔒 Locking…' : '🔒 Lock strings';
+    $('#buildBtn').classList.toggle('on', !!build);
+    if (!on) return;
+    const sel = build.sel, open = sel !== null && !build.locked.has(sel);
+    $('#bLock').disabled = !open;
+    $('#bLock').textContent = open ? `🔒 Lock string ${sLabel(sel)}` : '🔒 Lock';
+    const all = build.locked.size === inst.strings.length;
+    $('#bMsg').textContent = bNote && performance.now() - bNoteAt < 3800 ? bNote :
+      open ? `Play string ${sLabel(sel)}, tune it how you want it, then lock it. Tap any string to switch.` :
+      all ? (build.fresh ? 'All strings locked. Name it and save it.' : 'Tap a string to unlock it and tune it again.') : 'Tap a string to choose it.';
+    if (!$('#bSave').dataset.sure) { $('#bSave').textContent = isCustom() && !build.fresh ? 'Save changes' : 'Save tuning'; delete $('#bSave').dataset.label; }
+    $('#bName').placeholder = isCustom() && !build.fresh ? 'New name (blank keeps it)' : 'Name this tuning';
+  }
+  $('#buildBtn').addEventListener('click', () => { if (build) { build = null; renderAll(); } else startBuild(false); });
+  $('#bLock').addEventListener('click', lockSel);
+  $('#bDone').addEventListener('click', () => { build = null; freshReading(); renderAll(); });
+  let toastT = 0;
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3500); }
+  // Saved: the bar closes, so say so on the display. A problem (name taken) stays in the bar.
+  const bSay = t => (build ? bFlash(t) : toast(t));
+  $('#bSave').addEventListener('click', () => {
+    const name = $('#bName').value.trim();
+    const ok = isCustom() && !build.fresh && !name ? replaceCustom(SET.instId, bSay) : saveNew(name, bSay, $('#bSave'));
+    if (ok) $('#bName').value = '';
+    $('#saveMsg').textContent = '';
+  });
+  $('#display').addEventListener('click', e => {
+    if (!build || SET.style !== 'strings') return;
+    const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, n = inst.strings.length;
+    if (!n || y < r.height * 0.46 || y > r.height * 0.9) return;
+    const k = Math.floor((x - r.width * 0.04) / (r.width * 0.92 / n)); if (k < 0 || k >= n) return;
+    const i = laneOrder()[k].i;
+    if (build.locked.has(i)) { build.locked.delete(i); build.sel = i; }
+    else if (build.sel === i) { lockSel(); return; }
+    else build.sel = i;
+    freshReading(); renderBuild();
+  });
 
   // Saving
   function persistCustom() { LS.set('cs.custom', custom); }
@@ -704,40 +843,68 @@ registerProcessor('cs-pitch', CSPitch);`;
     return ` (moved ${n > 0 ? 'up' : 'down'} ${Math.abs(n)} semitone${Math.abs(n) > 1 ? 's' : ''})`;
   }
   function flash(t) { $('#saveMsg').textContent = t; setTimeout(() => { if ($('#saveMsg').textContent === t) $('#saveMsg').textContent = ''; }, 3000); }
-  $('#saveBtn').addEventListener('click', () => {
-    if (!inst.strings.length) { flash('Add at least one string first'); return; }
-    const moved = bakeTrans(); if (moved) dirty = true;
+  // Save the working tuning as a new one. btn (optional) asks once more when the notes match a saved tuning.
+  function saveNew(typed, say, btn) {
+    if (!inst.strings.length) { say('Add at least one string first'); return false; }
+    const moved = bakeTrans(); // what you see is what gets saved
     // No name typed: name it after its notes (low to high), not after the preset it started from.
     const auto = `${inst.strings.length}-string ${inst.strings.slice().reverse().map(x => nameOf(noteMidi(x))).join(' ')}`;
-    const name = $('#saveName').value.trim() || auto;
+    const name = typed || auto;
     const key = t => JSON.stringify(t.strings.map(x => [noteMidi(x), +x.cents || 0]));
     const same = custom.find(c => c.name.toLowerCase() === name.toLowerCase());
-    if (same) { $('#overSel').value = same.id; flash(`You already have \u201c${same.name}\u201d. Use Replace to update it, or type a new name.`); return; }
+    if (same) { $('#overSel').value = same.id; say(`You already have “${same.name}”. Type a new name, or replace it from Edit tuning.`); return false; }
     const twin = custom.find(c => key(c) === key(inst) && JSON.stringify(c.changes) === JSON.stringify(inst.changes));
-    if (twin && !$('#saveBtn').dataset.sure) {
-      $('#saveBtn').dataset.sure = '1'; $('#saveBtn').textContent = 'Save anyway';
-      setTimeout(() => { delete $('#saveBtn').dataset.sure; $('#saveBtn').textContent = 'Save as new'; }, 4000);
-      flash(`Same notes as \u201c${twin.name}\u201d. Press Save anyway to keep a second copy.`); return;
+    if (btn) {
+      const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+      if (twin && !btn.dataset.sure) {
+        btn.dataset.sure = '1'; btn.textContent = 'Save anyway';
+        setTimeout(() => { delete btn.dataset.sure; btn.textContent = label; }, 4000);
+        say(`Same notes as “${twin.name}”. Press Save anyway to keep a second copy.`); return false;
+      }
+      delete btn.dataset.sure; btn.textContent = label;
     }
-    delete $('#saveBtn').dataset.sure; $('#saveBtn').textContent = 'Save as new';
     const o = clone(inst);
     o.id = 'my-' + Date.now().toString(36); o.name = name; o.cat = 'My tunings';
     o.tTarget = targetLb(); o.tFamily = family();
     custom.push(o); persistCustom();
-    SET.instId = o.id; dirty = false; LS.set('cs.current', null);
-    saveSet(); renderAll(); flash('Saved “' + name + '”' + moved);
-  });
-  $('#overwriteBtn').addEventListener('click', () => {
-    const i = custom.findIndex(c => c.id === $('#overSel').value); if (i < 0) { flash('Pick a saved tuning to replace'); return; }
+    SET.instId = o.id; dirty = false; build = null; LS.set('cs.current', null);
+    saveSet(); loadInst(o.id); say('Saved “' + name + '”' + moved);
+    return true;
+  }
+  function replaceCustom(id, say) {
+    const i = custom.findIndex(c => c.id === id); if (i < 0) { say('Pick a saved tuning to replace'); return false; }
     const name = custom[i].name, moved = bakeTrans();
     custom[i] = Object.assign(clone(inst), { id: custom[i].id, name, cat: 'My tunings', tTarget: targetLb(), tFamily: family() });
-    persistCustom(); SET.instId = custom[i].id; dirty = false; LS.set('cs.current', null);
-    saveSet(); renderAll(); flash('Replaced \u201c' + name + '\u201d' + moved);
+    persistCustom(); SET.instId = custom[i].id; dirty = false; build = null; LS.set('cs.current', null);
+    saveSet(); loadInst(custom[i].id); say('Replaced “' + name + '”' + moved);
+    return true;
+  }
+  $('#saveBtn').addEventListener('click', () => saveNew($('#saveName').value.trim(), flash, $('#saveBtn')));
+  $('#overwriteBtn').addEventListener('click', () => replaceCustom($('#overSel').value, flash));
+  let armed = null, armTimer = 0, renaming = null;
+  // Rename in place: the name turns into a box; Enter or Save keeps it, Esc or Cancel doesn't.
+  function finishRename(id) {
+    const t = custom.find(c => c.id === id), box = document.querySelector('#myList .rn');
+    if (!t || !box) { renaming = null; renderMine(); return; }
+    const name = box.value.trim();
+    if (!name) { flash('Type a name first'); box.focus(); return; }
+    if (custom.some(c => c.id !== id && c.name.toLowerCase() === name.toLowerCase())) { flash(`You already have “${name}”. Pick another name.`); box.focus(); return; }
+    const old = t.name; t.name = name; persistCustom();
+    if (inst && inst.id === id) inst.name = name;
+    renaming = null; renderInstSel(); renderMine();
+    if (old !== name) flash(`Renamed “${old}” to “${name}”`);
+  }
+  $('#myList').addEventListener('keydown', e => {
+    if (!e.target.matches('.rn')) return;
+    if (e.key === 'Enter') { e.preventDefault(); finishRename(renaming); }
+    if (e.key === 'Escape') { e.stopPropagation(); renaming = null; renderMine(); }
   });
-  let armed = null, armTimer = 0;
   $('#myList').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const id = b.closest('.it').dataset.id, t = custom.find(c => c.id === id); if (!t) return;
+    if (b.dataset.a === 'ren') { renaming = id; armed = null; renderMine(); const box = document.querySelector('#myList .rn'); box.focus(); box.select(); return; }
+    if (b.dataset.a === 'rnok') { finishRename(id); return; }
+    if (b.dataset.a === 'rnno') { renaming = null; renderMine(); return; }
     // Delete asks once more on the same button, so nothing goes with one stray click.
     if (armed !== id) {
       armed = id; renderMine();
@@ -748,7 +915,7 @@ registerProcessor('cs-pitch', CSPitch);`;
     }
     armed = null; clearTimeout(armTimer);
     custom = custom.filter(c => c.id !== id); persistCustom();
-    if (SET.instId === id) { LS.set('cs.current', null); loadInst(PRESETS[0].id); }
+    if (SET.instId === id) { LS.set('cs.current', null); loadInst('steel-e9-10'); }
     else renderAll();
     flash('Deleted \u201c' + t.name + '\u201d');
   });
@@ -768,7 +935,6 @@ registerProcessor('cs-pitch', CSPitch);`;
         if (!t || !Array.isArray(t.strings) || !t.strings.every(s => noteIndex(s.note) >= 0 && Number.isFinite(+s.oct))) continue;
         const o = normalise(clone(t));
         o.id = 'my-' + Date.now().toString(36) + n; o.cat = 'My tunings'; o.name = String(o.name || 'Imported tuning');
-        o.type = ['steel', 'guitar', 'bass'].includes(o.type) ? o.type : 'guitar';
         custom.push(o); n++;
       }
       persistCustom(); renderInstSel(); renderMine(); flash(n ? `Imported ${n} tuning${n > 1 ? 's' : ''}` : 'No tunings found in that file');
@@ -807,8 +973,9 @@ registerProcessor('cs-pitch', CSPitch);`;
     inst.changes.push({ id: uid(), name: L, kind: 'pedal', shifts: {} });
     $('#copeBox').open = true; touch();
   });
-  $('#addKnee').addEventListener('click', () => {
-    const k = $('#kneeKind').value;
+  $('#kneeAdd').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    const k = b.dataset.k;
     const n = inst.changes.filter(c => c.kind === k).length;
     inst.changes.push({ id: uid(), name: n ? k + (n + 1) : k, kind: k, shifts: {} });
     $('#copeBox').open = true; touch();
@@ -818,7 +985,7 @@ registerProcessor('cs-pitch', CSPitch);`;
   $('#tensTable').addEventListener('change', e => {
     const tr = e.target.closest('tr'); if (!tr) return;
     const s = inst.strings[+tr.dataset.i], k = e.target.dataset.k;
-    if (k === 'g') { const v = Math.round(+e.target.value); if (v >= 5 && v <= 200) s.gauge = v / 1000; }
+    if (k === 'g') { const v = parseGauge(e.target.value, s.type === 'plain'); if (v) { s.gauge = v; delete s.uw; } }
     else if (k === 'type') s.type = e.target.value;
     else if (k === 'uw') { const v = parseFloat(e.target.value); if (v > 0 && v < 0.05) s.uw = v; else delete s.uw; }
     touch();
@@ -865,7 +1032,7 @@ registerProcessor('cs-pitch', CSPitch);`;
   });
 
   // Next string order: gauge changes to make the next time strings are bought. Saved with the tuning.
-  const g3 = g => '.' + String(Math.round(g * 1000)).padStart(3, '0');
+  const g3 = gname;
   function renderOrder() {
     const SHORT = { plain: 'Plain', nickel: 'Nickel', stainless: 'Stainless', pb: 'Phos. bronze', bronze: '80/20', flat: 'Flat' };
     const typeOpts = sel => Object.entries(STRING_TYPES).map(([t, n]) => `<option value="${t}" title="${n}" ${t === sel ? 'selected' : ''}>${SHORT[t] || n}</option>`).join('');
@@ -874,7 +1041,7 @@ registerProcessor('cs-pitch', CSPitch);`;
     $('#orderTable').innerHTML = rows.length ? '<tr><th>String</th><th>Now</th><th>Order</th><th>Type</th><th>Note</th><th></th></tr>' + inst.order.map((r, k) => {
       const s = inst.strings[r.i]; if (!s) return '';
       return `<tr data-k="${k}"><td><select data-f="i">${strOpts(r.i)}</select></td><td class="now">${g3(s.gauge)}</td>
-        <td>.<input class="g" data-f="to" type="number" min="5" max="200" step="1" value="${Math.round(r.to * 1000)}"></td>
+        <td><input class="g" data-f="to" inputmode="decimal" value="${gname(r.to)}" title="Type .0115, 11.5 or 46"></td>
         <td><select data-f="type">${typeOpts(r.type)}</select></td>
         <td><input data-f="note" value="${esc(r.note || '')}" placeholder="why"></td>
         <td><button class="x" data-f="del" title="Remove">×</button></td></tr>`;
@@ -885,7 +1052,7 @@ registerProcessor('cs-pitch', CSPitch);`;
     const tr = e.target.closest('tr'); if (!tr) return;
     const r = inst.order[+tr.dataset.k], f = e.target.dataset.f; if (!r) return;
     if (f === 'i') r.i = +e.target.value;
-    else if (f === 'to') { const v = Math.round(+e.target.value); if (v >= 5 && v <= 200) r.to = v / 1000; }
+    else if (f === 'to') { const v = parseGauge(e.target.value, r.type === 'plain'); if (v) r.to = v; }
     else if (f === 'type') r.type = e.target.value;
     else if (f === 'note') r.note = e.target.value.trim();
     touch();
@@ -943,8 +1110,8 @@ registerProcessor('cs-pitch', CSPitch);`;
     inst.strings.forEach((s, i) => {
       const t = stringTension(s, i, tFreq(s)); total += t;
       const tm = noteMidi(s) + tTrans;
-      const g = '.' + String(Math.round(s.gauge * 1000)).padStart(3, '0');
-      lines.push(`${(s.label || String(i + 1)).padStart(3)}  ${(nameOf(tm) + octOf(tm)).padEnd(4)}  ${g.padEnd(5)}  ${STRING_TYPES[s.type].padEnd(16)}  ${fmtT(t).padStart(5)} ${SET.tUnit}${s.uw > 0 ? ' *' : ''}`);
+      const g = gname(s.gauge);
+      lines.push(`${(s.label || String(i + 1)).padStart(3)}  ${(nameOf(tm) + octOf(tm)).padEnd(4)}  ${g.padEnd(6)}  ${STRING_TYPES[s.type].padEnd(16)}  ${fmtT(t).padStart(5)} ${SET.tUnit}${s.uw > 0 ? ' *' : ''}`);
     });
     lines.push('', `Total ${fmtT(total)} ${SET.tUnit} at open tuning`);
     if (inst.strings.some(s => s.uw > 0)) lines.push('* unit weight from the maker\u2019s chart');

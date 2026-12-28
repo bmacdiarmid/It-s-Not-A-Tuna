@@ -153,7 +153,7 @@ table.cope td input[type=number] { width: 3.8em; display: block; margin: 2px aut
 table.cope .to { font-size: 11px; color: var(--gold); }
 
 table.tens td, table.tens th { white-space: nowrap; }
-table.tens input[type=number].g { width: 3.6em; }
+table.tens input.g { width: 4.4em; }
 table.tens th, table.tens td { padding: 4px 3px; }
 table.tens input.uw { width: 5.6em; font-size: 11px; }
 table.tens select { max-width: 8.4em; }
@@ -287,3 +287,32 @@ html[data-theme=deepsea] #sea { display: block; }
 }
 #sea .bob.school { align-items: flex-start; gap: 0; }
 #sea .bob.school span { display: block; }
+
+/* 0.7: instrument / strings / tuning menus */
+.pick3 { display: grid; grid-template-columns: 1.15fr .8fr 1.6fr; gap: 8px; width: 100%; }
+.pick3 label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pick3 label > span { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+.pick3 select { width: 100%; min-width: 0; }
+.pick3 .dirty { font-size: 10px; padding: 0 6px; text-transform: none; letter-spacing: 0; }
+@media (max-width: 520px) { .pick3 { grid-template-columns: 1fr 1fr; } .pick3 label:last-child { grid-column: 1 / -1; } }
+
+/* Lock strings mode */
+button.mini { padding: 3px 8px; font-size: 12px; border-radius: 7px; }
+button.mini.on { border-color: var(--gold); color: var(--gold); }
+.buildBar { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; }
+.buildBar .bTop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.buildBar .bMsg { flex: 1 1 200px; font-size: 14px; color: var(--ink); }
+.buildBar input { flex: 1 1 160px; min-width: 0; }
+.buildBar button:disabled { opacity: .45; cursor: default; }
+
+/* Strobe: bar or rotary */
+.strobeSeg { position: absolute; top: 8px; right: 8px; display: flex; gap: 0; background: rgba(11,12,16,.75); border-radius: 9px; padding: 3px; }
+.strobeSeg button { padding: 4px 12px; font-size: 13px; border-radius: 7px; }
+.buildBtn { position: absolute; top: 8px; right: 8px; background: rgba(11,12,16,.75); }
+.toast { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: var(--gold); color: #1a160c; font-weight: 600; padding: 9px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.45); max-width: 86%; text-align: center; pointer-events: none; }
+.mylist .it .rn { flex: 1; min-width: 0; padding: 4px 8px; }
+.kneeAdd { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.kneeAdd .kl { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.kneeAdd .kg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kneeAdd .kg span { width: 6.5em; font-size: 13px; color: var(--dim); }
+.kneeAdd .kg button { padding: 5px 12px; font-size: 13px; }

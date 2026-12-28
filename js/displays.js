@@ -507,6 +507,14 @@ const Displays = (function () {
   // st.chrom = {note, oct, cents}; st.lanes = [{label, note, oct, changed, gauge: 1 heavier | -1 lighter | 0}];
   // st.near = {lane, cents} for the string you're nearest to, if any. lane.best = {text, ok, dir}: best gauge for the target tension.
   let chromX = 0, chromV = 0, laneY = 0, laneV = 0;
+  // A small padlock: shut (filled) for a locked string, open for one still being tuned.
+  function padlock(ctx, x, y, s, shut, col) {
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.12);
+    const bw = s * 0.78, bh = s * 0.56, by = y - bh * 0.15, r = bw * 0.28, sx = shut ? x : x + bw * 0.34;
+    ctx.beginPath(); ctx.roundRect(x - bw / 2, by, bw, bh, s * 0.1); shut ? ctx.fill() : ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx - r, by); ctx.lineTo(sx - r, by - s * 0.2); ctx.arc(sx, by - s * 0.2, r, Math.PI, 0); ctx.lineTo(sx + r, shut ? by : by - s * 0.1); ctx.stroke();
+    ctx.restore();
+  }
   function stringsView(ctx, w, h, st, dt) {
     bg(ctx, w, h);
     const ch = st.chrom, has = st.has && ch;
@@ -541,12 +549,14 @@ const Displays = (function () {
       ctx.fillStyle = ok ? 'rgba(88,214,141,.18)' : on ? '#1c2029' : '#14171d';
       ctx.beginPath(); ctx.roundRect(x + 2, top, lw - 4, lh, 8); ctx.fill();
       if (on) { ctx.strokeStyle = tuneColor({ has: true, cents: near.cents, window: st.window }); ctx.lineWidth = 2; ctx.stroke(); }
+      else if (st.build && l.sel) { ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
+      if (st.build) padlock(ctx, cx, top + fs * 2.35, Math.min(lw * 0.34, fs * 0.95), l.lock, l.lock ? C.gold : l.sel ? C.ink : C.dim);
       // the string itself, and its in-tune line
       ctx.strokeStyle = on ? 'rgba(239,230,210,.5)' : 'rgba(239,230,210,.18)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(cx, top + fs * 1.6); ctx.lineTo(cx, bot - fs * 3.3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, top + fs * (st.build ? 3.3 : 1.6)); ctx.lineTo(cx, bot - fs * 3.3); ctx.stroke();
       ctx.strokeStyle = C.faint; ctx.beginPath(); ctx.moveTo(x + lw * 0.2, mid); ctx.lineTo(x + lw * 0.8, mid); ctx.stroke();
       small(ctx, l.label, cx, top + fs * 1.1, fs * 0.75, on ? C.ink : C.dim);
-      noteText(ctx, { note: l.note, oct: l.oct }, cx, bot - fs * 1.75, fs * 1.15, l.changed ? C.gold : on ? C.ink : '#9a958a');
+      noteText(ctx, { note: l.note, oct: l.oct }, cx, bot - fs * 1.75, fs * 1.15, st.build && !l.lock && !l.live ? '#55524b' : l.changed ? C.gold : on ? C.ink : '#9a958a');
       if (l.best) {
         const gs = Math.max(9, Math.min(lw * 0.24, fs * 0.72));
         // Narrow lanes (phones): drop the arrow, then the dot, so neighbours never touch. Colour still says change or keep.
@@ -565,7 +575,7 @@ const Displays = (function () {
     if (near) {
       const t = Math.abs(near.cents) <= st.window ? TUNA : (near.cents > 0 ? '+' : '−') + Math.abs(near.cents).toFixed(1) + '¢ on string ' + L[near.lane].label;
       small(ctx, t, w / 2, h * 0.97, Math.max(11, h * 0.04), tuneColor({ has: true, cents: near.cents, window: st.window }));
-    } else small(ctx, has ? 'Not near a string in this tuning' : (st.label || ''), w / 2, h * 0.97, Math.max(11, h * 0.04), C.dim);
+    } else small(ctx, st.build ? '' : has ? 'Not near a string in this tuning' : (st.label || ''), w / 2, h * 0.97, Math.max(11, h * 0.04), C.dim);
   }
 
   const STYLES = {

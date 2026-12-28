@@ -56,47 +56,136 @@ const E9_CHANGES = [
   C('RKR', 'RKR', 'RKR', { 2: [-2, -1], 9: -1 }),       // string 2: C# full, D at the indent
 ];
 
+// The instruments, in menu order. counts: how many strings it comes in (pairs count as two).
+// type drives the string order on screen and the tension maths: 'steel' shows string 1 on the left.
+// tension: false for nylon, gut and orchestral strings, where steel-string tension maths doesn't apply.
+const INSTRUMENTS = [
+  { k: 'guitar', name: 'Guitar', type: 'guitar', counts: [5, 6, 7, 8, 9, 10, 11, 12], def: 6 },
+  { k: 'bass', name: 'Bass guitar', type: 'bass', counts: [4, 5, 6], def: 4 },
+  { k: 'steel', name: 'Pedal steel', type: 'steel', counts: [10, 11, 12], def: 10, pedals: true, sweeten: true },
+  { k: 'lap', name: 'Lap steel', type: 'steel', counts: [6], def: 6, sweeten: true },
+  { k: 'banjo', name: 'Banjo', type: 'guitar', counts: [4, 5], def: 5 },
+  { k: 'uke', name: 'Ukulele', type: 'guitar', counts: [4], def: 4, tension: false },
+  { k: 'bouzouki', name: 'Bouzouki', type: 'guitar', counts: [6, 8], def: 8, pairs: true },
+  { k: 'mandolin', name: 'Mandolin', type: 'guitar', counts: [8], def: 8, pairs: true },
+  { k: 'violin', name: 'Violin', type: 'guitar', counts: [4], def: 4, tension: false },
+  { k: 'cello', name: 'Cello', type: 'bass', counts: [4], def: 4, tension: false },
+  { k: 'dbass', name: 'Double bass', type: 'bass', counts: [4, 5], def: 4, tension: false },
+];
+const instInfo = k => INSTRUMENTS.find(x => x.k === k) || INSTRUMENTS[0];
+// Pairs: "D4/D3" is a course of two strings, the second an octave or unison partner (labelled 1 and 1o).
+function PS(spec) {
+  const out = [];
+  spec.trim().split(/\s+/).forEach((tok, i) => {
+    const [a, b] = tok.split('/');
+    out.push(...S(`${i + 1}:${a} ${i + 1}o:${b || a}`));
+  });
+  return out;
+}
+function P(inst, id, name, scale, strings, extra) {
+  return Object.assign({ id, inst, name, type: instInfo(inst).type, scale, strings: typeof strings === 'string' ? S(strings) : strings }, extra || {});
+}
+
 const PRESETS = [
+  // Guitar (string 1 first)
+  P('guitar', 'gtr5-openg', 'Open G, 5-string (GDGBD)', 25.5, 'D4 B3 G3 D3 G2'),
+  P('guitar', 'gtr5-opena', 'Open A, 5-string (AEAC#E)', 25.5, 'E4 C#4 A3 E3 A2'),
+  P('guitar', 'gtr6-std', 'Standard (EADGBE)', 25.5, 'E4 B3 G3 D3 A2 E2'),
+  P('guitar', 'gtr6-half', 'Half step down', 25.5, 'D#4 A#3 F#3 C#3 G#2 D#2'),
+  P('guitar', 'gtr6-whole', 'Whole step down', 25.5, 'D4 A3 F3 C3 G2 D2'),
+  P('guitar', 'gtr6-dropd', 'Drop D', 25.5, 'E4 B3 G3 D3 A2 D2'),
+  P('guitar', 'gtr6-dropc', 'Drop C', 25.5, 'D4 A3 F3 C3 G2 C2'),
+  P('guitar', 'gtr6-dadgad', 'DADGAD', 25.5, 'D4 A3 G3 D3 A2 D2'),
+  P('guitar', 'gtr6-openg', 'Open G (DGDGBD)', 25.5, 'D4 B3 G3 D3 G2 D2'),
+  P('guitar', 'gtr6-opend', 'Open D (DADF#AD)', 25.5, 'D4 A3 F#3 D3 A2 D2'),
+  P('guitar', 'gtr6-opene', 'Open E (EBEG#BE)', 25.5, 'E4 B3 G#3 E3 B2 E2'),
+  P('guitar', 'gtr6-opena', 'Open A (EAEAC#E)', 25.5, 'E4 C#4 A3 E3 A2 E2'),
+  P('guitar', 'gtr6-openc', 'Open C (CGCGCE)', 25.5, 'E4 C4 G3 C3 G2 C2'),
+  P('guitar', 'gtr6-opendm', 'Open D minor (DADFAD)', 25.5, 'D4 A3 F3 D3 A2 D2'),
+  P('guitar', 'gtr7-std', 'Standard (BEADGBE)', 25.5, 'E4 B3 G3 D3 A2 E2 B1'),
+  P('guitar', 'gtr7-dropa', 'Drop A', 25.5, 'E4 B3 G3 D3 A2 E2 A1'),
+  P('guitar', 'gtr7-openg', 'Russian open G (DGBDGBD)', 25.5, 'D4 B3 G3 D3 B2 G2 D2'),
+  P('guitar', 'gtr8-std', 'Standard (F#BEADGBE)', 27, 'E4 B3 G3 D3 A2 E2 B1 F#1'),
+  P('guitar', 'gtr8-drope', 'Drop E', 27, 'E4 B3 G3 D3 A2 E2 B1 E1'),
+  P('guitar', 'gtr9-std', 'Extended range (C#F#BEADGBE)', 28, 'E4 B3 G3 D3 A2 E2 B1 F#1 C#1'),
+  P('guitar', 'gtr10-yepes', '10-string classical (Yepes)', 25.6, 'E4 B3 G3 D3 A2 E2 C2 A#1 G#1 F#1'),
+  P('guitar', 'gtr11-alto', '11-string, diatonic basses', 25.6, 'E4 B3 G3 D3 A2 E2 D2 C2 B1 A1 G1'),
+  P('guitar', 'gtr12-std', 'Standard, 6 pairs', 25.5, PS('E4/E4 B3/B3 G3/G4 D3/D4 A2/A3 E2/E3')),
+  P('guitar', 'gtr12-dropd', 'Drop D, 6 pairs', 25.5, PS('E4/E4 B3/B3 G3/G4 D3/D4 A2/A3 D2/D3')),
+  P('guitar', 'gtr12-dadgad', 'DADGAD, 6 pairs', 25.5, PS('D4/D4 A3/A3 G3/G4 D3/D4 A2/A3 D2/D3')),
+  P('guitar', 'gtr12-openg', 'Open G, 6 pairs', 25.5, PS('D4/D4 B3/B3 G3/G4 D3/D4 G2/G3 D2/D3')),
+  P('guitar', 'gtr12-opend', 'Open D, 6 pairs', 25.5, PS('D4/D4 A3/A3 F#3/F#4 D3/D4 A2/A3 D2/D3')),
+
+  // Bass guitar
+  P('bass', 'bass4-std', 'Standard (EADG)', 34, 'G2 D2 A1 E1'),
+  P('bass', 'bass4-dropd', 'Drop D', 34, 'G2 D2 A1 D1'),
+  P('bass', 'bass4-half', 'Half step down', 34, 'F#2 C#2 G#1 D#1'),
+  P('bass', 'bass4-dropc', 'Drop C', 34, 'F2 C2 G1 C1'),
+  P('bass', 'bass4-bead', 'BEAD', 35, 'D2 A1 E1 B0'),
+  P('bass', 'bass4-tenor', 'Tenor (ADGC)', 34, 'C3 G2 D2 A1'),
+  P('bass', 'bass5-std', 'Standard (BEADG)', 35, 'G2 D2 A1 E1 B0'),
+  P('bass', 'bass5-highc', 'High C (EADGC)', 34, 'C3 G2 D2 A1 E1'),
+  P('bass', 'bass6-std', 'Standard (BEADGC)', 35, 'C3 G2 D2 A1 E1 B0'),
+
   // Pedal steel
-  { id: 'steel-e9-10', cat: 'Pedal steel', name: 'E9, 10 strings (3 pedals, 4 knees)', type: 'steel', scale: 24,
-    strings: S('F#4 D#4 G#4 E4 B3 G#3 F#3 E3 D3 B2'), changes: E9_CHANGES },
-  { id: 'steel-e9-12', cat: 'Pedal steel', name: 'E9 extended, 12 strings', type: 'steel', scale: 24,
-    strings: S('F#4 D#4 G#4 E4 B3 G#3 F#3 E3 D3 B2 G#2 E2'), changes: E9_CHANGES },
-  { id: 'steel-c6-10', cat: 'Pedal steel', name: 'C6, 10 strings (no changes yet)', type: 'steel', scale: 24,
-    strings: S('D4 E4 C4 A3 G3 E3 C3 A2 F2 C2'), changes: [] },
-  { id: 'steel-c6-12', cat: 'Pedal steel', name: 'C6, 12 strings (no changes yet)', type: 'steel', scale: 24,
-    strings: S('G4 E4 D4 C4 A3 G3 E3 C3 A2 F2 C2 G1'), changes: [] },
+  P('steel', 'steel-e9-10', 'E9 (3 pedals, 4 knees)', 24, 'F#4 D#4 G#4 E4 B3 G#3 F#3 E3 D3 B2', { changes: E9_CHANGES }),
+  P('steel', 'steel-c6-10', 'C6', 24, 'D4 E4 C4 A3 G3 E3 C3 A2 F2 C2', { changes: [] }),
+  P('steel', 'steel-e9-11', 'E9 with low E', 24, 'F#4 D#4 G#4 E4 B3 G#3 F#3 E3 D3 B2 E2', { changes: E9_CHANGES }),
+  P('steel', 'steel-e9-12', 'E9 extended', 24, 'F#4 D#4 G#4 E4 B3 G#3 F#3 E3 D3 B2 G#2 E2', { changes: E9_CHANGES }),
+  P('steel', 'steel-c6-12', 'C6 extended', 24, 'G4 E4 D4 C4 A3 G3 E3 C3 A2 F2 C2 G1', { changes: [] }),
+  P('steel', 'steel-uni-12', 'Universal (E9/B6)', 24, 'F#4 D#4 G#4 E4 B3 G#3 F#3 E3 B2 G#2 E2 B1', { changes: [] }),
 
-  // Guitar
-  { id: 'gtr6-std', cat: '6-string guitar', name: 'Standard (EADGBE)', type: 'guitar', scale: 25.5, strings: S('E4 B3 G3 D3 A2 E2') },
-  { id: 'gtr6-half', cat: '6-string guitar', name: 'Half step down', type: 'guitar', scale: 25.5, strings: S('D#4 A#3 F#3 C#3 G#2 D#2') },
-  { id: 'gtr6-whole', cat: '6-string guitar', name: 'Whole step down', type: 'guitar', scale: 25.5, strings: S('D4 A3 F3 C3 G2 D2') },
-  { id: 'gtr6-dropd', cat: '6-string guitar', name: 'Drop D', type: 'guitar', scale: 25.5, strings: S('E4 B3 G3 D3 A2 D2') },
-  { id: 'gtr6-dropc', cat: '6-string guitar', name: 'Drop C', type: 'guitar', scale: 25.5, strings: S('D4 A3 F3 C3 G2 C2') },
-  { id: 'gtr6-dadgad', cat: '6-string guitar', name: 'DADGAD', type: 'guitar', scale: 25.5, strings: S('D4 A3 G3 D3 A2 D2') },
-  { id: 'gtr6-openg', cat: '6-string guitar', name: 'Open G', type: 'guitar', scale: 25.5, strings: S('D4 B3 G3 D3 G2 D2') },
-  { id: 'gtr6-opend', cat: '6-string guitar', name: 'Open D', type: 'guitar', scale: 25.5, strings: S('D4 A3 F#3 D3 A2 D2') },
-  { id: 'gtr6-opene', cat: '6-string guitar', name: 'Open E', type: 'guitar', scale: 25.5, strings: S('E4 B3 G#3 E3 B2 E2') },
-  { id: 'gtr6-openc', cat: '6-string guitar', name: 'Open C', type: 'guitar', scale: 25.5, strings: S('E4 C4 G3 C3 G2 C2') },
-  { id: 'gtr7-std', cat: '7 and 8-string guitar', name: '7-string standard (BEADGBE)', type: 'guitar', scale: 25.5, strings: S('E4 B3 G3 D3 A2 E2 B1') },
-  { id: 'gtr7-dropa', cat: '7 and 8-string guitar', name: '7-string drop A', type: 'guitar', scale: 25.5, strings: S('E4 B3 G3 D3 A2 E2 A1') },
-  { id: 'gtr8-std', cat: '7 and 8-string guitar', name: '8-string standard (F#BEADGBE)', type: 'guitar', scale: 27, strings: S('E4 B3 G3 D3 A2 E2 B1 F#1') },
-  { id: 'gtr12-std', cat: '12-string guitar', name: '12-string standard', type: 'guitar', scale: 25.5,
-    strings: S('1:E4 1o:E4 2:B3 2o:B3 3:G3 3o:G4 4:D3 4o:D4 5:A2 5o:A3 6:E2 6o:E3') },
-  { id: 'gtr12-dropd', cat: '12-string guitar', name: '12-string drop D', type: 'guitar', scale: 25.5,
-    strings: S('1:E4 1o:E4 2:B3 2o:B3 3:G3 3o:G4 4:D3 4o:D4 5:A2 5o:A3 6:D2 6o:D3') },
+  // Lap steel
+  P('lap', 'lap-c6', 'C6 (CEGACE)', 22.5, 'E4 C4 A3 G3 E3 C3'),
+  P('lap', 'lap-a6', 'A6 (C#EF#AC#E)', 22.5, 'E4 C#4 A3 F#3 E3 C#3'),
+  P('lap', 'lap-e7', 'E7 (BDEG#BE)', 22.5, 'E4 B3 G#3 E3 D3 B2'),
+  P('lap', 'lap-openg', 'Open G (GBDGBD)', 22.5, 'D4 B3 G3 D3 B2 G2'),
+  P('lap', 'lap-opend', 'Open D (DADF#AD)', 22.5, 'D4 A3 F#3 D3 A2 D2'),
+  P('lap', 'lap-opene', 'Open E (EBEG#BE)', 22.5, 'E4 B3 G#3 E3 B2 E2'),
 
-  // Bass
-  { id: 'bass4-std', cat: 'Bass', name: '4-string standard (EADG)', type: 'bass', scale: 34, strings: S('G2 D2 A1 E1') },
-  { id: 'bass4-dropd', cat: 'Bass', name: '4-string drop D', type: 'bass', scale: 34, strings: S('G2 D2 A1 D1') },
-  { id: 'bass4-half', cat: 'Bass', name: '4-string half step down', type: 'bass', scale: 34, strings: S('F#2 C#2 G#1 D#1') },
-  { id: 'bass4-bead', cat: 'Bass', name: '4-string BEAD', type: 'bass', scale: 35, strings: S('D2 A1 E1 B0') },
-  { id: 'bass5-std', cat: 'Bass', name: '5-string standard (BEADG)', type: 'bass', scale: 35, strings: S('G2 D2 A1 E1 B0') },
-  { id: 'bass5-highc', cat: 'Bass', name: '5-string high C (EADGC)', type: 'bass', scale: 34, strings: S('C3 G2 D2 A1 E1') },
-  { id: 'bass6-std', cat: 'Bass', name: '6-string standard (BEADGC)', type: 'bass', scale: 35, strings: S('C3 G2 D2 A1 E1 B0') },
+  // Banjo (5-string: string 5 is the short high drone)
+  P('banjo', 'banjo4-tenor', 'Tenor (CGDA)', 22, 'A4 D4 G3 C3'),
+  P('banjo', 'banjo4-irish', 'Irish tenor (GDAE)', 23, 'E4 A3 D3 G2'),
+  P('banjo', 'banjo4-plectrum', 'Plectrum (CGBD)', 26.25, 'D4 B3 G3 C3'),
+  P('banjo', 'banjo4-chicago', 'Chicago (DGBE)', 22, 'E4 B3 G3 D3'),
+  P('banjo', 'banjo5-openg', 'Open G (gDGBD)', 26.25, 'D4 B3 G3 D3 G4'),
+  P('banjo', 'banjo5-doublec', 'Double C (gCGCD)', 26.25, 'D4 C4 G3 C3 G4'),
+  P('banjo', 'banjo5-sawmill', 'Sawmill / G modal (gDGCD)', 26.25, 'D4 C4 G3 D3 G4'),
+  P('banjo', 'banjo5-openc', 'Open C (gCGBD)', 26.25, 'D4 B3 G3 C3 G4'),
+  P('banjo', 'banjo5-opend', 'Open D (f#DF#AD)', 26.25, 'D4 A3 F#3 D3 F#4'),
+
+  // Ukulele
+  P('uke', 'uke-std', 'Standard, high G (GCEA)', 15, 'A4 E4 C4 G4'),
+  P('uke', 'uke-lowg', 'Low G (GCEA)', 17, 'A4 E4 C4 G3'),
+  P('uke', 'uke-d', 'D tuning (ADF#B)', 13, 'B4 F#4 D4 A4'),
+  P('uke', 'uke-bari', 'Baritone (DGBE)', 19, 'E4 B3 G3 D3'),
+
+  // Bouzouki (pairs)
+  P('bouzouki', 'bouz-greek3', 'Greek trichordo (DAD)', 26, PS('D4/D4 A3/A3 D3/D4')),
+  P('bouzouki', 'bouz-irish-gdad', 'Irish (GDAD)', 25.5, PS('D4/D4 A3/A3 D3/D4 G2/G3')),
+  P('bouzouki', 'bouz-irish-gdae', 'Irish (GDAE)', 25.5, PS('E4/E4 A3/A3 D3/D4 G2/G3')),
+  P('bouzouki', 'bouz-irish-adad', 'Irish (ADAD)', 25.5, PS('D4/D4 A3/A3 D3/D4 A2/A3')),
+  P('bouzouki', 'bouz-greek4', 'Greek tetrachordo (CFAD)', 26, PS('D4/D4 A3/A3 F3/F4 C3/C4')),
+
+  // Mandolin (pairs)
+  P('mandolin', 'mando-std', 'Standard (GDAE)', 13.9, PS('E5 A4 D4 G3')),
+  P('mandolin', 'mando-aeae', 'Cross tuning (AEAE)', 13.9, PS('E5 A4 E4 A3')),
+  P('mandolin', 'mando-gdgd', 'Cross tuning (GDGD)', 13.9, PS('D5 G4 D4 G3')),
+  P('mandolin', 'mando-openg', 'Open G (GDGB)', 13.9, PS('B4 G4 D4 G3')),
+
+  // Violin, cello, double bass
+  P('violin', 'vln-std', 'Standard (GDAE)', 12.9, 'E5 A4 D4 G3'),
+  P('violin', 'vln-aeae', 'Cross tuning (AEAE)', 12.9, 'E5 A4 E4 A3'),
+  P('violin', 'vln-adae', 'Cross tuning (ADAE)', 12.9, 'E5 A4 D4 A3'),
+  P('violin', 'vln-gdgd', 'Cross tuning (GDGD)', 12.9, 'D5 G4 D4 G3'),
+  P('cello', 'cello-std', 'Standard (CGDA)', 27.2, 'A3 D3 G2 C2'),
+  P('dbass', 'dbass-std', 'Orchestral (EADG)', 41.3, 'G2 D2 A1 E1'),
+  P('dbass', 'dbass-solo', 'Solo (F#BEA)', 41.3, 'A2 E2 B1 F#1'),
+  P('dbass', 'dbass5-lowb', '5-string, low B (BEADG)', 41.3, 'G2 D2 A1 E1 B0'),
+  P('dbass', 'dbass5-highc', '5-string, high C (EADGC)', 41.3, 'C3 G2 D2 A1 E1'),
 ];
 
 // Just-intonation offsets from equal temperament, in cents, by semitones above the root.
 const JI_CENTS = [0, 11.73, 3.91, 15.64, -13.69, -1.96, -9.78, 1.96, 13.69, -15.64, 17.6, -11.73];
 
-if (typeof module !== 'undefined') module.exports = { PRESETS, NOTES_SHARP, noteMidi, JI_CENTS };
+if (typeof module !== 'undefined') module.exports = { PRESETS, INSTRUMENTS, NOTES_SHARP, noteMidi, JI_CENTS };
