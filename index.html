@@ -14,7 +14,7 @@
 <title>It&rsquo;s Not a Tuna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Shrikhand&family=Oswald:wght@700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=0.7.4">
+<link rel="stylesheet" href="css/app.css?v=0.7.5">
 <script>
   // Background, set before the page draws: ?theme= (previews) wins, then the saved setting, then Sunset beach.
   // themeV 2 (0.6.2): Sunset beach became the default, so a choice saved before then doesn't count.
@@ -44,7 +44,7 @@
     <span class="tag" aria-hidden="true">a very precise tuner</span>
   </h1>
   <div class="left">
-    <span class="beta">beta 0.7.4</span>
+    <span class="beta">beta 0.7.5</span>
     <div class="preview" id="previewCtl" role="group" aria-label="Preview on a device">
       <span>Preview</span><button data-dev="iphone">iPhone</button><button data-dev="ipad">iPad</button>
     </div>
@@ -63,6 +63,7 @@
         <label class="field"><input type="checkbox" id="cMulti"> Multiscale</label>
         <span class="field" id="cScale2Wrap" hidden>bass <input id="cScale2" type="number" step="0.25" min="10" max="40"> in</span>
       </div>
+      <button id="customBtn" class="mini customBtn" hidden title="Start a new tuning of your own: play each string and lock it">&#128031; Custom Tuna</button>
       <button id="buildBtn" class="mini buildBtn" hidden title="Lock each string to the pitch you play, to build or change a tuning">&#128274; Lock strings</button>
       <div id="toast" class="toast" hidden></div>
       <div id="strobeSeg" class="strobeSeg seg" hidden role="radiogroup" aria-label="Strobe style">
@@ -227,10 +228,10 @@
 </main>
 
 <div id="devStage" hidden></div>
-<script src="js/instruments.js?v=0.7.4"></script>
-<script src="js/tension.js?v=0.7.4"></script>
-<script src="js/pitch-core.js?v=0.7.4"></script>
-<script src="js/displays.js?v=0.7.4"></script>
-<script src="js/app.js?v=0.7.4"></script>
+<script src="js/instruments.js?v=0.7.5"></script>
+<script src="js/tension.js?v=0.7.5"></script>
+<script src="js/pitch-core.js?v=0.7.5"></script>
+<script src="js/displays.js?v=0.7.5"></script>
+<script src="js/app.js?v=0.7.5"></script>
 </body>
 </html>

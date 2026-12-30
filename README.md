@@ -60,8 +60,8 @@ iPhone, then Share > Add to Home Screen.
 ## What's in beta 0.1
 - Pitch engine: McLeod pitch method plus harmonic refinement, in an AudioWorklet. Tested
   to within about half a cent on synthetic guitar, bass and steel tones (`node test/detector-test.js`).
-- Eight displays: The Tuna, Needle, LED, Big readout, Strobe (with a Bar / Rotary switch), plus three fun ones:
-  Fishy Fish (swim the tuna into the ring), Sushi belt (the plates stop when you're in tune) and Spirit level.
+- Eight displays: The Tuna, VU, LED, Big readout, Strobe (with a Bar / Rotary switch), plus three fun ones:
+  Fishy Fish (a tuna tug of war: get the flag on the centre line), Sushi belt (the plates stop when you're in tune) and Spirit level.
 - Steady switch: averages the reading over 0.5 to 3 seconds (trimmed mean) so quick wobbles are easy to follow.
 - Auto string, one-string (click a string), and Chromatic modes. Space = start/stop, Esc = clear.
 - Presets: bass 4/5/6, guitar 6/7/8, 12-string, pedal steel E9 (10 and 12) and C6 (10 and 12).

@@ -309,6 +309,8 @@ button.mini.on { border-color: var(--gold); color: var(--gold); }
 .strobeSeg { position: absolute; top: 8px; right: 8px; display: flex; gap: 0; background: rgba(11,12,16,.75); border-radius: 9px; padding: 3px; }
 .strobeSeg button { padding: 4px 12px; font-size: 13px; border-radius: 7px; }
 .buildBtn { position: absolute; top: 8px; right: 8px; background: rgba(11,12,16,.75); }
+.customBtn { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(11,12,16,.75); border-color: var(--gold); color: var(--gold); white-space: nowrap; }
+@media (max-width: 520px), (orientation: landscape) and (max-height: 500px) { .customBtn { left: auto; right: 8px; transform: none; top: 40px; } }
 .toast { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: var(--gold); color: #1a160c; font-weight: 600; padding: 9px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.45); max-width: 86%; text-align: center; pointer-events: none; }
 .mylist .it .rn { flex: 1; min-width: 0; padding: 4px 8px; }
 .kneeAdd { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }

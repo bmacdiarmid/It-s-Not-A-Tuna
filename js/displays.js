@@ -170,7 +170,7 @@ const Displays = (function () {
     footer(ctx, w, h, st);
   }
 
-  // 4. Analog needle: a damped needle on a meter face.
+  // 4. VU (once called Needle): a damped needle on a meter face.
   function analog(ctx, w, h, st, dt) {
     bg(ctx, w, h, '#14130f');
     const target = st.has ? clamp(st.cents, -50, 50) : 0;
@@ -309,7 +309,8 @@ const Displays = (function () {
     ctx.restore();
   }
 
-  // 7. Tuna: the fish swims to the centre ring. Flat = left, sharp = right.
+  // 7. Fishy Fish: a tug of war. Two tuna, tails tied to one rope, swim away from each other; the rope's red flag
+  // moves with the pitch. Flat = the left fish is winning, sharp = the right. In tune: the flag sits on the centre line.
   function tuna(ctx, w, h, st, dt) {
     const sea = ctx.createLinearGradient(0, 0, 0, h);
     sea.addColorStop(0, '#0d3a5c'); sea.addColorStop(1, '#06182a');
@@ -317,40 +318,56 @@ const Displays = (function () {
     // light rays
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(w * (0.15 + i * 0.22), 0); ctx.lineTo(w * (0.25 + i * 0.22), 0); ctx.lineTo(w * (0.05 + i * 0.22), h); ctx.lineTo(w * (-0.05 + i * 0.22), h); ctx.fill(); }
-    const cx = w / 2, cy = h * 0.56, span = w * 0.38;
+    const cx = w / 2, cy = h * 0.56, span = w * 0.15;
     const inTune = st.has && Math.abs(st.cents) <= st.window;
     // Scale
     ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
     for (const c of [-50, -20, -10, -5, -2, 0, 2, 5, 10, 20, 50]) {
       const x = cx + sens(c) * span; ctx.beginPath(); ctx.moveTo(x, h * 0.84); ctx.lineTo(x, h * (c % 10 === 0 ? 0.875 : 0.86)); ctx.stroke();
     }
-    small(ctx, '♭ tune up', cx - span, h * 0.93, Math.max(11, h * 0.032), 'rgba(255,255,255,.4)');
-    small(ctx, 'tune down ♯', cx + span, h * 0.93, Math.max(11, h * 0.032), 'rgba(255,255,255,.4)');
-    // Fish physics
+    small(ctx, '♭ tune up', w * 0.16, h * 0.93, Math.max(11, h * 0.032), 'rgba(255,255,255,.4)');
+    small(ctx, 'tune down ♯', w * 0.84, h * 0.93, Math.max(11, h * 0.032), 'rgba(255,255,255,.4)');
+    // Centre line: where the flag should sit
+    ctx.save();
+    ctx.strokeStyle = inTune ? C.green : 'rgba(216,180,106,.55)'; ctx.lineWidth = Math.max(2, w * 0.004);
+    if (inTune) { ctx.shadowColor = C.green; ctx.shadowBlur = 16; }
+    ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.moveTo(cx, h * 0.3); ctx.lineTo(cx, h * 0.82); ctx.stroke();
+    ctx.restore();
+    // Rope physics: flat pulls left, sharp pulls right
     const target = st.has ? sens(st.cents) * span : fishX * 0.98;
     [fishX, fishV] = spring(fishX, fishV, target, dt, 30);
-    if (st.has && Math.abs(st.cents) > st.window) fishFace = st.cents < 0 ? 1 : -1;
-    else if (inTune) fishFace = 1;
     const effort = st.has ? Math.min(1, Math.abs(st.cents) / 25) : 0.1;
-    wagT += dt * (2 + effort * 10);
-    const L = Math.min(w * 0.3, h * 0.45);
-    // Ring
-    const rr = L * 0.42;
-    ctx.lineWidth = Math.max(3, L * 0.03);
-    ctx.strokeStyle = inTune ? C.green : 'rgba(216,180,106,.55)';
-    if (inTune) { ctx.shadowColor = C.green; ctx.shadowBlur = 18; }
-    ctx.beginPath(); ctx.ellipse(cx, cy, rr * 0.55, rr, 0, 0, 7); ctx.stroke();
-    ctx.shadowBlur = 0;
-    // Bubbles when in tune
-    if (inTune && Math.random() < dt * 14) bubbles.push({ x: cx + fishX + fishFace * L * 0.48, y: cy - L * 0.02, r: 2 + Math.random() * 5, v: 30 + Math.random() * 40 });
+    const win = !st.has || inTune ? 0 : st.cents < 0 ? -1 : 1;   // which fish is winning
+    wagT += dt * (4 + effort * 8);
+    const L = Math.min(w * 0.22, h * 0.4), R = w * 0.1, mx = cx + fishX;
+    const bob = Math.sin(wagT * 0.7) * L * 0.02;
+    const la = mx - R, ra = mx + R;                    // where the rope meets each tail
+    const lx = la - L * 0.37, rx = ra + L * 0.37;      // fish centres (the tail hinge is 0.37 L behind the centre)
+    // Rope, a little slack when nobody's winning, taut when one is
+    const sag = L * (0.07 - effort * 0.05);
+    ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = Math.max(2.5, L * 0.03); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(la, cy + bob); ctx.quadraticCurveTo(mx, cy + bob + sag * 2, ra, cy - bob); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,64,30,.6)'; ctx.lineWidth = Math.max(1, L * 0.008);
+    for (let i = 1; i < 10; i++) { const t = i / 10, x = la + (ra - la) * t, y = cy + bob * (1 - 2 * t) + sag * 4 * t * (1 - t); ctx.beginPath(); ctx.moveTo(x - L * 0.012, y - L * 0.012); ctx.lineTo(x + L * 0.012, y + L * 0.012); ctx.stroke(); }
+    // Red flag hanging from the middle of the rope
+    const fy = cy + sag, fl = L * 0.22, flap = Math.sin(wagT * 1.3) * L * 0.02;
+    ctx.fillStyle = inTune ? C.green : C.red;
+    ctx.beginPath(); ctx.moveTo(mx - L * 0.035, fy); ctx.lineTo(mx + L * 0.035, fy); ctx.lineTo(mx + flap * 0.5, fy + fl); ctx.lineTo(mx - L * 0.01 + flap, fy + fl * 0.8); ctx.closePath(); ctx.fill();
+    ctx.lineCap = 'butt';
+    // Bubbles from both noses when in tune
+    if (inTune && Math.random() < dt * 14) { const left = Math.random() < 0.5; bubbles.push({ x: left ? lx - L * 0.48 : rx + L * 0.48, y: cy - L * 0.02, r: 2 + Math.random() * 5, v: 30 + Math.random() * 40 }); }
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i]; b.y -= b.v * dt; b.x += Math.sin(b.y * 0.05) * 0.4;
       if (b.y < -10) { bubbles.splice(i, 1); continue; }
       ctx.strokeStyle = 'rgba(220,240,255,.6)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.stroke();
     }
+    // The two fish, facing away from each other. The winner's tail beats hard; the loser's barely keeps up.
     ctx.globalAlpha = st.has ? 1 : 0.45;
-    drawTuna(ctx, cx + fishX, cy + Math.sin(wagT * 0.7) * L * 0.02, L, fishFace, Math.sin(wagT) * (0.12 + effort * 0.25), inTune);
+    const wagL = Math.sin(wagT * (win === -1 ? 1.6 : 1)) * (win === -1 ? 0.12 + effort * 0.3 : 0.12);
+    const wagR = Math.sin(wagT * (win === 1 ? 1.6 : 1) + 1.3) * (win === 1 ? 0.12 + effort * 0.3 : 0.12);
+    drawTuna(ctx, lx, cy + bob, L, -1, wagL, inTune || win === -1);
+    drawTuna(ctx, rx, cy - bob, L, 1, wagR, inTune || win === 1);
     ctx.globalAlpha = 1;
     // Note and cents
     const ns = Math.min(h * 0.17, w * 0.1);
@@ -580,7 +597,7 @@ const Displays = (function () {
 
   const STYLES = {
     strings: { name: 'The Tuna', draw: stringsView },
-    analog: { name: 'Needle', draw: analog },
+    analog: { name: 'VU', draw: analog },
     led: { name: 'LED', draw: led },
     big: { name: 'Big readout', draw: big },
     tuna: { name: 'Fishy Fish', draw: tuna },

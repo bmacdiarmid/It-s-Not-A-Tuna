@@ -1,7 +1,7 @@
 // It's Not a Tuna: offline support.
 // Network first, so a connected device always gets the newest version;
 // the saved copy is used only when there's no connection.
-const CACHE = 'tuna-v0.7.4';
+const CACHE = 'tuna-v0.7.5';
 const SHELL = [
   './', './index.html', './css/app.css', './manifest.webmanifest',
   './js/instruments.js', './js/tension.js', './js/pitch-core.js', './js/displays.js', './js/app.js',
