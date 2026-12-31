@@ -4,6 +4,7 @@
   --green: #58d68d; --amber: #f2b543; --red: #ef5f5a;
   --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+:root { color-scheme: dark; --sbar: #0f1116; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -185,6 +186,13 @@ table.tens .bar b { position: absolute; top: -3px; bottom: -3px; width: 1px; bac
   .readout { flex-wrap: wrap; }
 }
 @media (display-mode: standalone) { .top { padding-top: max(10px, env(safe-area-inset-top)); } body { padding-top: 0; } }
+/* 0.7.6: opened from the home screen, a solid strip in the background's top colour sits behind the iPhone's
+   status bar, so iOS has nothing busy to blur there and the page scrolls under it cleanly. */
+#sbar { display: none; }
+@media (display-mode: standalone) { #sbar { display: block; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--sbar); z-index: 40; pointer-events: none; } }
+html[data-theme=deepsea] { --sbar: #0d3150; }
+html[data-theme=sunset] { --sbar: #1b0f3a; }
+html[data-theme=moonlit] { --sbar: #070d22; }
 /* Phones turned sideways: tuner and panel side by side, tuner fits the screen height */
 @media (orientation: landscape) and (max-height: 500px) {
   main { grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); padding: 8px 12px; gap: 12px; }

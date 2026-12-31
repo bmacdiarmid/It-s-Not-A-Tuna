@@ -475,7 +475,7 @@ registerProcessor('cs-pitch', CSPitch);`;
       // Chromatic on top, every string and its target below.
       const ts = targets(), order = inst.type === 'steel' ? ts : ts.slice().reverse();
       const tens = instInfo(inst.inst).tension !== false;
-      st.lanes = order.map(t => { const a = tens ? gaugeAdvice(t.i) : null; return { label: t.label, note: nameOf(t.midi), oct: octOf(t.midi), changed: t.changed, gauge: a ? a.dir : 0, best: tens ? bestGauge(t.i) : null }; });
+      st.lanes = order.map(t => { const a = tens ? gaugeAdvice(t.i) : null; const sg = inst.strings[t.i] || {}; return { label: t.label, note: nameOf(t.midi), oct: octOf(t.midi), changed: t.changed, gauge: a ? a.dir : 0, best: tens ? bestGauge(t.i) : null, g: +sg.gauge || 0, wound: sg.type ? sg.type !== 'plain' : t.midi < 55 }; });
       if (reading && listening && now - lastGood < 4000) {
         const fs = reading.T.f * Math.pow(2, reading.cents / 1200);
         const m = Math.round(69 + 12 * Math.log2(fs / SET.a4));

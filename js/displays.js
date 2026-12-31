@@ -523,7 +523,7 @@ const Displays = (function () {
   // 10. Strings: a chromatic tuner that also shows every string and its target note.
   // st.chrom = {note, oct, cents}; st.lanes = [{label, note, oct, changed, gauge: 1 heavier | -1 lighter | 0}];
   // st.near = {lane, cents} for the string you're nearest to, if any. lane.best = {text, ok, dir}: best gauge for the target tension.
-  let chromX = 0, chromV = 0, laneY = 0, laneV = 0;
+  let chromX = 0, chromV = 0, vibT = 0;
   // A small padlock: shut (filled) for a locked string, open for one still being tuned.
   function padlock(ctx, x, y, s, shut, col) {
     ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.12);
@@ -535,9 +535,15 @@ const Displays = (function () {
   function stringsView(ctx, w, h, st, dt) {
     bg(ctx, w, h);
     const ch = st.chrom, has = st.has && ch;
-    const cst = has ? { has: true, cents: ch.cents, window: st.window, note: ch.note, oct: ch.oct } : { has: false, window: st.window, note: st.note, oct: st.oct };
+    const L = st.lanes || [], n = L.length;
+    const near = has && st.near ? st.near : null;
+    // 0.7.7: the big meter reads the string you're on, against that string's own tuning (cents offsets, sweetener,
+    // pedals included), so it agrees with every other display. Off every string, or in Chromatic, it's chromatic.
+    const onStr = near && L[near.lane] && !near.free;
+    const cst = !has ? { has: false, window: st.window, note: st.note, oct: st.oct }
+      : onStr ? { has: true, cents: near.cents, window: st.window, note: L[near.lane].note, oct: L[near.lane].oct }
+      : { has: true, cents: near ? near.cents : ch.cents, window: st.window, note: ch.note, oct: ch.oct };
     const col = tuneColor(cst);
-    // Chromatic note and meter
     const ns = Math.min(h * 0.17, w * 0.1);
     noteText(ctx, cst, w / 2, h * 0.2, ns, has ? C.ink : C.dim);
     small(ctx, has ? tunaText(cst) : '', w / 2, h * 0.275, Math.max(13, h * 0.05), col);
@@ -550,28 +556,56 @@ const Displays = (function () {
       ctx.fillRect(x - 1, my - (c ? 5 : 9), 2, c ? 10 : 18);
       if (c) ctx.fillText((c > 0 ? '+' : '−') + Math.abs(c), x, my + Math.max(16, h * 0.05));
     }
-    [chromX, chromV] = spring(chromX, chromV, has ? clamp(ch.cents, -50, 50) / 50 : chromX, dt, 60);
+    [chromX, chromV] = spring(chromX, chromV, has ? clamp(cst.cents, -50, 50) / 50 : chromX, dt, 60);
     if (has) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(mx0 + half + chromX * half, my, Math.max(6, h * 0.022), 0, 7); ctx.fill(); }
-    small(ctx, 'chromatic', mx0, my - 12, Math.max(10, h * 0.03), C.dim, 'left');
-    // String lanes
-    const L = st.lanes || [], n = L.length;
+    small(ctx, onStr ? 'string ' + L[near.lane].label : 'chromatic', mx0, my - 12, Math.max(10, h * 0.03), C.dim, 'left');
+    // The strings: one lane each, drawn as a real string (thickness from its gauge, wound ones wrapped).
+    // The one you're playing vibrates and takes the tuning colour.
     if (!n) { footer(ctx, w, h, st); return; }
-    const top = h * 0.46, bot = h * 0.9, lh = bot - top, x0 = w * 0.04, lw = (w * 0.92) / n, mid = top + lh * 0.5;
-    const near = has && st.near ? st.near : null;
-    if (near) [laneY, laneV] = spring(laneY, laneV, sens(near.cents), dt, 60);
+    const top = h * 0.46, bot = h * 0.9, lh = bot - top, x0 = w * 0.04, lw = (w * 0.92) / n;
     const fs = Math.max(11, Math.min(lw * 0.36, h * 0.06));
+    vibT += dt * 55;
     L.forEach((l, k) => {
       const x = x0 + k * lw, cx = x + lw / 2, on = near && near.lane === k;
+      const tc = on ? tuneColor({ has: true, cents: near.cents, window: st.window }) : null;
       const ok = on && Math.abs(near.cents) <= st.window;
       ctx.fillStyle = ok ? 'rgba(88,214,141,.18)' : on ? '#1c2029' : '#14171d';
       ctx.beginPath(); ctx.roundRect(x + 2, top, lw - 4, lh, 8); ctx.fill();
-      if (on) { ctx.strokeStyle = tuneColor({ has: true, cents: near.cents, window: st.window }); ctx.lineWidth = 2; ctx.stroke(); }
+      if (on) { ctx.strokeStyle = tc; ctx.lineWidth = 2; ctx.stroke(); }
       else if (st.build && l.sel) { ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
       if (st.build) padlock(ctx, cx, top + fs * 2.35, Math.min(lw * 0.34, fs * 0.95), l.lock, l.lock ? C.gold : l.sel ? C.ink : C.dim);
-      // the string itself, and its in-tune line
-      ctx.strokeStyle = on ? 'rgba(239,230,210,.5)' : 'rgba(239,230,210,.18)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(cx, top + fs * (st.build ? 3.3 : 1.6)); ctx.lineTo(cx, bot - fs * 3.3); ctx.stroke();
-      ctx.strokeStyle = C.faint; ctx.beginPath(); ctx.moveTo(x + lw * 0.2, mid); ctx.lineTo(x + lw * 0.8, mid); ctx.stroke();
+      // the string, between a little nut and saddle
+      const sy0 = top + fs * (st.build ? 3.3 : 1.7), sy1 = bot - fs * 3.2;
+      // No gauge on file (violin, uke…): guess one from the pitch so low strings still look heavier.
+      const lm = ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[l.note[0]] || 0) + (l.note[1] === '#' ? 1 : l.note[1] === 'b' ? -1 : 0) + 12 * (l.oct + 1);
+      const tw = clamp((l.g > 0 ? l.g : 0.046 * Math.pow(2, -(lm - 40) / 20)) * 120, 1.2, lw * 0.14);
+      ctx.fillStyle = '#3a3d45';
+      ctx.fillRect(cx - Math.max(tw * 1.8, 5), sy0 - 3, Math.max(tw * 3.6, 10), 3);
+      ctx.fillRect(cx - Math.max(tw * 1.8, 5), sy1, Math.max(tw * 3.6, 10), 3);
+      const amp = on ? Math.min(lw * 0.16, 2 + tw * 1.2) : 0;
+      const base = l.wound ? '#c2b8a3' : '#d4d8de';
+      const path = (a) => {
+        ctx.beginPath();
+        for (let j = 0; j <= 24; j++) { const t = j / 24, y = sy0 + (sy1 - sy0) * t, xo = a * Math.sin(Math.PI * t); j ? ctx.lineTo(cx + xo, y) : ctx.moveTo(cx + xo, y); }
+      };
+      ctx.save();
+      ctx.lineCap = 'round';
+      if (on) {
+        // the blur of a vibrating string: faint at both extremes, solid where it is now
+        ctx.globalAlpha = 0.22; ctx.strokeStyle = tc; ctx.lineWidth = tw;
+        path(amp); ctx.stroke(); path(-amp); ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (ok) { ctx.shadowColor = C.green; ctx.shadowBlur = 12; }
+      } else ctx.globalAlpha = 0.6;
+      const a = amp * Math.cos(vibT);
+      ctx.strokeStyle = on ? tc : base; ctx.lineWidth = tw;
+      path(a); ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (l.wound && tw >= 2.2) { // the winding
+        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = tw; ctx.lineCap = 'butt';
+        ctx.setLineDash([1, Math.max(1.6, tw * 0.45)]); path(a); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.restore();
       small(ctx, l.label, cx, top + fs * 1.1, fs * 0.75, on ? C.ink : C.dim);
       noteText(ctx, { note: l.note, oct: l.oct }, cx, bot - fs * 1.75, fs * 1.15, st.build && !l.lock && !l.live ? '#55524b' : l.changed ? C.gold : on ? C.ink : '#9a958a');
       if (l.best) {
@@ -582,11 +616,6 @@ const Displays = (function () {
         if (ctx.measureText(t).width > lw - 6) t = l.best.text;
         if (ctx.measureText(t).width > lw - 6) t = l.best.text.slice(1);
         small(ctx, t, cx, bot - fs * 0.45, gs, l.best.ok ? C.green : C.amber);
-      }
-      if (on) {
-        const y = mid - laneY * (lh * 0.5 - fs * 2.2);
-        ctx.fillStyle = tuneColor({ has: true, cents: near.cents, window: st.window });
-        ctx.beginPath(); ctx.arc(cx, y, Math.max(5, Math.min(lw * 0.2, h * 0.025)), 0, 7); ctx.fill();
       }
     });
     if (near) {
